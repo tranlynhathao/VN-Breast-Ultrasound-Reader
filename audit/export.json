@@ -1,0 +1,13 @@
+{
+ "images": 95,
+ "largest_absolute_difference": {
+  "outline": 4.374980926513672e-05,
+  "logit": 9.822845458984375e-05
+ },
+ "gate": {
+  "images": 95,
+  "largest_absolute_difference": {
+   "distance": 4.76837158203125e-06
+  }
+ }
+}

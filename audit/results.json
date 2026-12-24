@@ -1,0 +1,142 @@
+{
+ "cross_validation": {
+  "bra": {
+   "images": 1594,
+   "malignant": 516,
+   "groups": 882,
+   "auroc": 0.901,
+   "interval": [
+    0.88,
+    0.921
+   ],
+   "specificity_at_95": 0.528,
+   "dice": 0.874,
+   "dice_interval": [
+    0.867,
+    0.881
+   ],
+   "baseline_auroc": 0.842,
+   "gain": 0.059,
+   "gain_interval": [
+    0.037,
+    0.082
+   ]
+  },
+  "busi": {
+   "images": 543,
+   "malignant": 176,
+   "groups": 404,
+   "auroc": 0.947,
+   "interval": [
+    0.919,
+    0.971
+   ],
+   "specificity_at_95": 0.692,
+   "dice": 0.759,
+   "dice_interval": [
+    0.724,
+    0.79
+   ],
+   "normals_with_an_outline": 0.491,
+   "baseline_auroc": 0.923,
+   "gain": 0.024,
+   "gain_interval": [
+    -0.001,
+    0.051
+   ]
+  },
+  "uclm": {
+   "images": 219,
+   "malignant": 74,
+   "groups": 27,
+   "auroc": 0.836,
+   "interval": [
+    0.721,
+    0.909
+   ],
+   "specificity_at_95": 0.497,
+   "dice": 0.731,
+   "dice_interval": [
+    0.647,
+    0.789
+   ],
+   "normals_with_an_outline": 0.188,
+   "baseline_auroc": 0.836,
+   "gain": 0.0,
+   "gain_interval": [
+    -0.079,
+    0.069
+   ]
+  }
+ },
+ "hospital_left_out": {
+  "bra": {
+   "images": 1594,
+   "malignant": 516,
+   "groups": 882,
+   "auroc": 0.831,
+   "interval": [
+    0.804,
+    0.857
+   ],
+   "specificity_at_95": 0.313,
+   "dice": 0.783,
+   "dice_interval": [
+    0.771,
+    0.795
+   ],
+   "baseline_auroc": 0.735,
+   "gain": 0.096,
+   "gain_interval": [
+    0.064,
+    0.129
+   ]
+  },
+  "busi": {
+   "images": 543,
+   "malignant": 176,
+   "groups": 404,
+   "auroc": 0.875,
+   "interval": [
+    0.83,
+    0.917
+   ],
+   "specificity_at_95": 0.45,
+   "dice": 0.723,
+   "dice_interval": [
+    0.689,
+    0.754
+   ],
+   "normals_with_an_outline": 0.652,
+   "baseline_auroc": 0.867,
+   "gain": 0.008,
+   "gain_interval": [
+    -0.035,
+    0.05
+   ]
+  },
+  "uclm": {
+   "images": 219,
+   "malignant": 74,
+   "groups": 27,
+   "auroc": 0.842,
+   "interval": [
+    0.722,
+    0.922
+   ],
+   "specificity_at_95": 0.455,
+   "dice": 0.728,
+   "dice_interval": [
+    0.663,
+    0.786
+   ],
+   "normals_with_an_outline": 0.749,
+   "baseline_auroc": 0.853,
+   "gain": -0.011,
+   "gain_interval": [
+    -0.113,
+    0.071
+   ]
+  }
+ }
+}

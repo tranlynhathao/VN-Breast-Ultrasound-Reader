@@ -1,0 +1,20 @@
+{
+ "images": 42,
+ "per_hospital": 14,
+ "browser_backend": "wasm",
+ "probability_difference": {
+  "median": 2.3716791402065424e-05,
+  "largest": 0.0012711300852581986
+ },
+ "gate_distance_difference": {
+  "median": 0.0001125633716583252,
+  "largest": 0.0008957386016845703
+ },
+ "states": {
+  "high": 9,
+  "none": 12,
+  "unsure": 3,
+  "unsure_low": 18
+ },
+ "different_state": []
+}

@@ -1,0 +1,156 @@
+{
+ "scale": 0.3273525369989454,
+ "shift": -0.14147583111075718,
+ "low": 0.10116152142876743,
+ "high": 0.48382487167430577,
+ "calibration_error": 0.024,
+ "calibration_error_uncalibrated": 0.106,
+ "all": {
+  "said_low": {
+   "value": 0.402,
+   "interval": [
+    0.375,
+    0.427
+   ]
+  },
+  "said_high": {
+   "value": 0.306,
+   "interval": [
+    0.282,
+    0.331
+   ]
+  },
+  "not_sure": {
+   "value": 0.292,
+   "interval": [
+    0.27,
+    0.316
+   ]
+  },
+  "malignant_called_low": {
+   "value": 0.05,
+   "interval": [
+    0.032,
+    0.068
+   ]
+  },
+  "benign_called_high": {
+   "value": 0.099,
+   "interval": [
+    0.081,
+    0.119
+   ]
+  }
+ },
+ "bra": {
+  "said_low": {
+   "value": 0.418,
+   "interval": [
+    0.39,
+    0.449
+   ]
+  },
+  "said_high": {
+   "value": 0.29,
+   "interval": [
+    0.264,
+    0.318
+   ]
+  },
+  "not_sure": {
+   "value": 0.291,
+   "interval": [
+    0.265,
+    0.317
+   ]
+  },
+  "malignant_called_low": {
+   "value": 0.062,
+   "interval": [
+    0.039,
+    0.086
+   ]
+  },
+  "benign_called_high": {
+   "value": 0.094,
+   "interval": [
+    0.074,
+    0.116
+   ]
+  }
+ },
+ "busi": {
+  "said_low": {
+   "value": 0.383,
+   "interval": [
+    0.333,
+    0.432
+   ]
+  },
+  "said_high": {
+   "value": 0.343,
+   "interval": [
+    0.295,
+    0.389
+   ]
+  },
+  "not_sure": {
+   "value": 0.274,
+   "interval": [
+    0.229,
+    0.32
+   ]
+  },
+  "malignant_called_low": {
+   "value": 0.017,
+   "interval": [
+    0.0,
+    0.044
+   ]
+  },
+  "benign_called_high": {
+   "value": 0.09,
+   "interval": [
+    0.055,
+    0.126
+   ]
+  }
+ },
+ "uclm": {
+  "said_low": {
+   "value": 0.329,
+   "interval": [
+    0.203,
+    0.463
+   ]
+  },
+  "said_high": {
+   "value": 0.324,
+   "interval": [
+    0.203,
+    0.464
+   ]
+  },
+  "not_sure": {
+   "value": 0.347,
+   "interval": [
+    0.239,
+    0.448
+   ]
+  },
+  "malignant_called_low": {
+   "value": 0.041,
+   "interval": [
+    0.0,
+    0.114
+   ]
+  },
+  "benign_called_high": {
+   "value": 0.166,
+   "interval": [
+    0.071,
+    0.304
+   ]
+  }
+ }
+}

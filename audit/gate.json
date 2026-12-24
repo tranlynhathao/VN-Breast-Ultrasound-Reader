@@ -1,0 +1,47 @@
+{
+ "threshold": 2.4372,
+ "parts": 128,
+ "percentile_of_held_out": 99.9,
+ "breast_images": 2830,
+ "hospital_not_in_reference": {
+  "bra": {
+   "images": 1594,
+   "wrongly_refused": 0.029
+  },
+  "busi": {
+   "images": 655,
+   "wrongly_refused": 0.047
+  },
+  "uclm": {
+   "images": 581,
+   "wrongly_refused": 0.028
+  }
+ },
+ "refused": {
+  "fetal": {
+   "images": 150,
+   "share": 0.933
+  },
+  "natural": {
+   "images": 150,
+   "share": 0.993
+  },
+  "xray": {
+   "images": 150,
+   "share": 1.0
+  },
+  "noise": {
+   "images": 10,
+   "share": 1.0
+  },
+  "flat": {
+   "images": 16,
+   "share": 1.0
+  }
+ },
+ "mode": "block",
+ "targets": {
+  "most_wrongly_refused": 0.1,
+  "least_fetal_refused": 0.9
+ }
+}

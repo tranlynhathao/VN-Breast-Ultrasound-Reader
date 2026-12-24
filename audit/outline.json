@@ -1,0 +1,196 @@
+{
+ "keep_at_least": 0.95,
+ "before": {
+  "cross_validation": {
+   "bra": {
+    "lesion_images": 1594,
+    "lesion_outlined": 0.999,
+    "lesion_interval": [
+     0.997,
+     1.0
+    ],
+    "normal_images": 0,
+    "normal_outlined": null,
+    "normal_interval": null
+   },
+   "busi": {
+    "lesion_images": 543,
+    "lesion_outlined": 0.985,
+    "lesion_interval": [
+     0.972,
+     0.996
+    ],
+    "normal_images": 112,
+    "normal_outlined": 0.625,
+    "normal_interval": [
+     0.517,
+     0.729
+    ]
+   },
+   "uclm": {
+    "lesion_images": 219,
+    "lesion_outlined": 0.936,
+    "lesion_interval": [
+     0.883,
+     0.976
+    ],
+    "normal_images": 362,
+    "normal_outlined": 0.273,
+    "normal_interval": [
+     0.209,
+     0.344
+    ]
+   }
+  },
+  "hospital_left_out": {
+   "bra": {
+    "lesion_images": 1594,
+    "lesion_outlined": 0.992,
+    "lesion_interval": [
+     0.987,
+     0.996
+    ],
+    "normal_images": 0,
+    "normal_outlined": null,
+    "normal_interval": null
+   },
+   "busi": {
+    "lesion_images": 543,
+    "lesion_outlined": 0.969,
+    "lesion_interval": [
+     0.948,
+     0.987
+    ],
+    "normal_images": 112,
+    "normal_outlined": 0.75,
+    "normal_interval": [
+     0.637,
+     0.847
+    ]
+   },
+   "uclm": {
+    "lesion_images": 219,
+    "lesion_outlined": 0.977,
+    "lesion_interval": [
+     0.96,
+     0.993
+    ],
+    "normal_images": 362,
+    "normal_outlined": 0.826,
+    "normal_interval": [
+     0.768,
+     0.886
+    ]
+   }
+  }
+ },
+ "candidates": {
+  "log_share": {
+   "cross_validation_normals_outlined": 0.292
+  },
+  "mean": {
+   "cross_validation_normals_outlined": 0.186
+  },
+  "peak": {
+   "cross_validation_normals_outlined": 0.16
+  },
+  "logit": {
+   "cross_validation_normals_outlined": 0.445
+  },
+  "combined": {
+   "cross_validation_normals_outlined": 0.17
+  }
+ },
+ "chosen": "peak",
+ "rule": {
+  "weights": {
+   "peak": 1.0
+  },
+  "shift": 0.0,
+  "at_least": 0.988223671913147
+ },
+ "after": {
+  "cross_validation": {
+   "bra": {
+    "lesion_images": 1594,
+    "lesion_outlined": 0.986,
+    "lesion_interval": [
+     0.98,
+     0.992
+    ],
+    "normal_images": 0,
+    "normal_outlined": null,
+    "normal_interval": null
+   },
+   "busi": {
+    "lesion_images": 543,
+    "lesion_outlined": 0.908,
+    "lesion_interval": [
+     0.869,
+     0.942
+    ],
+    "normal_images": 112,
+    "normal_outlined": 0.223,
+    "normal_interval": [
+     0.125,
+     0.331
+    ]
+   },
+   "uclm": {
+    "lesion_images": 219,
+    "lesion_outlined": 0.795,
+    "lesion_interval": [
+     0.689,
+     0.872
+    ],
+    "normal_images": 362,
+    "normal_outlined": 0.097,
+    "normal_interval": [
+     0.064,
+     0.136
+    ]
+   }
+  },
+  "hospital_left_out": {
+   "bra": {
+    "lesion_images": 1594,
+    "lesion_outlined": 0.937,
+    "lesion_interval": [
+     0.925,
+     0.949
+    ],
+    "normal_images": 0,
+    "normal_outlined": null,
+    "normal_interval": null
+   },
+   "busi": {
+    "lesion_images": 543,
+    "lesion_outlined": 0.928,
+    "lesion_interval": [
+     0.898,
+     0.955
+    ],
+    "normal_images": 112,
+    "normal_outlined": 0.446,
+    "normal_interval": [
+     0.33,
+     0.556
+    ]
+   },
+   "uclm": {
+    "lesion_images": 219,
+    "lesion_outlined": 0.881,
+    "lesion_interval": [
+     0.809,
+     0.94
+    ],
+    "normal_images": 362,
+    "normal_outlined": 0.428,
+    "normal_interval": [
+     0.34,
+     0.532
+    ]
+   }
+  }
+ }
+}

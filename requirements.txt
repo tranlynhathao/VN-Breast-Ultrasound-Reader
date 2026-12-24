@@ -1,0 +1,11 @@
+torch
+transformers
+tokenizers<0.23
+numpy
+scikit-learn
+scipy
+pillow
+onnx
+onnxruntime
+onnxscript
+pytest

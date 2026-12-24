@@ -1,0 +1,645 @@
+{
+ "parts": [
+  "test",
+  "outside"
+ ],
+ "served_gate_mode": "block",
+ "shared_with_learned": {
+  "test": {
+   "groups": 0,
+   "copies": 0
+  },
+  "outside": {
+   "groups": 0,
+   "copies": 0
+  }
+ },
+ "test": {
+  "all": {
+   "images": 497,
+   "lesion_images": 421,
+   "malignant": 138,
+   "groups": 304,
+   "auroc": {
+    "value": 0.954,
+    "interval": [
+     0.931,
+     0.974
+    ]
+   },
+   "sensitivity_at_low": {
+    "value": 0.993,
+    "interval": [
+     0.975,
+     1.0
+    ]
+   },
+   "specificity_at_low": {
+    "value": 0.544,
+    "interval": [
+     0.465,
+     0.617
+    ]
+   },
+   "specificity_at_high": {
+    "value": 0.905,
+    "interval": [
+     0.861,
+     0.943
+    ]
+   },
+   "dice": {
+    "value": 0.85,
+    "interval": [
+     0.827,
+     0.87
+    ]
+   },
+   "lesion_images_without_dice": 4,
+   "normal_images_outlined": 0.132,
+   "lesion_images_outlined": 0.976,
+   "flagged_by_gate": 0.002,
+   "block": {
+    "malignant_low_of_concluded": {
+     "value": 0.007,
+     "interval": [
+      0.0,
+      0.023
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.007,
+     "interval": [
+      0.0,
+      0.023
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.029,
+     "interval": [
+      0.0,
+      0.075
+     ]
+    },
+    "page_states": {
+     "foreign": 1,
+     "high": 146,
+     "low": 156,
+     "none": 76,
+     "unsure": 118
+    }
+   },
+   "warn": {
+    "malignant_low_of_concluded": {
+     "value": 0.007,
+     "interval": [
+      0.0,
+      0.023
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.007,
+     "interval": [
+      0.0,
+      0.023
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.029,
+     "interval": [
+      0.0,
+      0.075
+     ]
+    },
+    "page_states": {
+     "high": 146,
+     "low": 157,
+     "none": 76,
+     "unsure": 118
+    }
+   }
+  },
+  "bra": {
+   "images": 281,
+   "lesion_images": 281,
+   "malignant": 91,
+   "groups": 182,
+   "auroc": {
+    "value": 0.962,
+    "interval": [
+     0.935,
+     0.982
+    ]
+   },
+   "sensitivity_at_low": {
+    "value": 0.989,
+    "interval": [
+     0.963,
+     1.0
+    ]
+   },
+   "specificity_at_low": {
+    "value": 0.574,
+    "interval": [
+     0.494,
+     0.649
+    ]
+   },
+   "specificity_at_high": {
+    "value": 0.942,
+    "interval": [
+     0.906,
+     0.974
+    ]
+   },
+   "dice": {
+    "value": 0.895,
+    "interval": [
+     0.883,
+     0.907
+    ]
+   },
+   "lesion_images_without_dice": 0,
+   "normal_images_outlined": null,
+   "lesion_images_outlined": 1.0,
+   "flagged_by_gate": 0.0,
+   "block": {
+    "malignant_low_of_concluded": {
+     "value": 0.011,
+     "interval": [
+      0.0,
+      0.034
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.011,
+     "interval": [
+      0.0,
+      0.034
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "page_states": {
+     "high": 89,
+     "low": 110,
+     "unsure": 82
+    }
+   },
+   "warn": {
+    "malignant_low_of_concluded": {
+     "value": 0.011,
+     "interval": [
+      0.0,
+      0.034
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.011,
+     "interval": [
+      0.0,
+      0.034
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "page_states": {
+     "high": 89,
+     "low": 110,
+     "unsure": 82
+    }
+   }
+  },
+  "busi": {
+   "images": 114,
+   "lesion_images": 95,
+   "malignant": 31,
+   "groups": 114,
+   "auroc": {
+    "value": 0.953,
+    "interval": [
+     0.909,
+     0.984
+    ]
+   },
+   "sensitivity_at_low": {
+    "value": 1.0,
+    "interval": [
+     1.0,
+     1.0
+    ]
+   },
+   "specificity_at_low": {
+    "value": 0.516,
+    "interval": [
+     0.387,
+     0.643
+    ]
+   },
+   "specificity_at_high": {
+    "value": 0.844,
+    "interval": [
+     0.75,
+     0.929
+    ]
+   },
+   "dice": {
+    "value": 0.746,
+    "interval": [
+     0.687,
+     0.8
+    ]
+   },
+   "lesion_images_without_dice": 0,
+   "normal_images_outlined": 0.421,
+   "lesion_images_outlined": 0.958,
+   "flagged_by_gate": 0.009,
+   "block": {
+    "malignant_low_of_concluded": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.032,
+     "interval": [
+      0.0,
+      0.097
+     ]
+    },
+    "page_states": {
+     "foreign": 1,
+     "high": 41,
+     "low": 33,
+     "none": 15,
+     "unsure": 24
+    }
+   },
+   "warn": {
+    "malignant_low_of_concluded": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.032,
+     "interval": [
+      0.0,
+      0.097
+     ]
+    },
+    "page_states": {
+     "high": 41,
+     "low": 34,
+     "none": 15,
+     "unsure": 24
+    }
+   }
+  },
+  "uclm": {
+   "images": 102,
+   "lesion_images": 45,
+   "malignant": 16,
+   "groups": 8,
+   "auroc": {
+    "value": 0.938,
+    "interval": [
+     0.818,
+     1.0
+    ]
+   },
+   "sensitivity_at_low": {
+    "value": 1.0,
+    "interval": [
+     1.0,
+     1.0
+    ]
+   },
+   "specificity_at_low": {
+    "value": 0.414,
+    "interval": [
+     0.0,
+     0.846
+    ]
+   },
+   "specificity_at_high": {
+    "value": 0.793,
+    "interval": [
+     0.5,
+     1.0
+    ]
+   },
+   "dice": {
+    "value": 0.781,
+    "interval": [
+     0.643,
+     0.887
+    ]
+   },
+   "lesion_images_without_dice": 4,
+   "normal_images_outlined": 0.035,
+   "lesion_images_outlined": 0.867,
+   "flagged_by_gate": 0.0,
+   "block": {
+    "malignant_low_of_concluded": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.188,
+     "interval": [
+      0.0,
+      0.562
+     ]
+    },
+    "page_states": {
+     "high": 16,
+     "low": 13,
+     "none": 61,
+     "unsure": 12
+    }
+   },
+   "warn": {
+    "malignant_low_of_concluded": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.188,
+     "interval": [
+      0.0,
+      0.562
+     ]
+    },
+    "page_states": {
+     "high": 16,
+     "low": 13,
+     "none": 61,
+     "unsure": 12
+    }
+   }
+  }
+ },
+ "outside": {
+  "all": {
+   "images": 256,
+   "lesion_images": 252,
+   "malignant": 98,
+   "groups": 256,
+   "auroc": {
+    "value": 0.82,
+    "interval": [
+     0.767,
+     0.869
+    ]
+   },
+   "sensitivity_at_low": {
+    "value": 0.949,
+    "interval": [
+     0.904,
+     0.989
+    ]
+   },
+   "specificity_at_low": {
+    "value": 0.312,
+    "interval": [
+     0.244,
+     0.382
+    ]
+   },
+   "specificity_at_high": {
+    "value": 0.74,
+    "interval": [
+     0.667,
+     0.805
+    ]
+   },
+   "dice": {
+    "value": 0.768,
+    "interval": [
+     0.739,
+     0.796
+    ]
+   },
+   "lesion_images_without_dice": 0,
+   "normal_images_outlined": 0.25,
+   "lesion_images_outlined": 0.921,
+   "flagged_by_gate": 0.125,
+   "block": {
+    "malignant_low_of_concluded": {
+     "value": 0.038,
+     "interval": [
+      0.0,
+      0.087
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.031,
+     "interval": [
+      0.0,
+      0.071
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.061,
+     "interval": [
+      0.02,
+      0.112
+     ]
+    },
+    "page_states": {
+     "colour": 4,
+     "foreign": 32,
+     "high": 84,
+     "low": 48,
+     "none": 21,
+     "unsure": 67
+    }
+   },
+   "warn": {
+    "malignant_low_of_concluded": {
+     "value": 0.054,
+     "interval": [
+      0.011,
+      0.103
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.051,
+     "interval": [
+      0.01,
+      0.092
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.061,
+     "interval": [
+      0.02,
+      0.112
+     ]
+    },
+    "page_states": {
+     "colour": 4,
+     "high": 104,
+     "low": 52,
+     "none": 23,
+     "unsure": 73
+    }
+   }
+  },
+  "breast": {
+   "images": 256,
+   "lesion_images": 252,
+   "malignant": 98,
+   "groups": 256,
+   "auroc": {
+    "value": 0.82,
+    "interval": [
+     0.767,
+     0.869
+    ]
+   },
+   "sensitivity_at_low": {
+    "value": 0.949,
+    "interval": [
+     0.904,
+     0.989
+    ]
+   },
+   "specificity_at_low": {
+    "value": 0.312,
+    "interval": [
+     0.244,
+     0.382
+    ]
+   },
+   "specificity_at_high": {
+    "value": 0.74,
+    "interval": [
+     0.667,
+     0.805
+    ]
+   },
+   "dice": {
+    "value": 0.768,
+    "interval": [
+     0.739,
+     0.796
+    ]
+   },
+   "lesion_images_without_dice": 0,
+   "normal_images_outlined": 0.25,
+   "lesion_images_outlined": 0.921,
+   "flagged_by_gate": 0.125,
+   "block": {
+    "malignant_low_of_concluded": {
+     "value": 0.038,
+     "interval": [
+      0.0,
+      0.087
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.031,
+     "interval": [
+      0.0,
+      0.071
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.061,
+     "interval": [
+      0.02,
+      0.112
+     ]
+    },
+    "page_states": {
+     "colour": 4,
+     "foreign": 32,
+     "high": 84,
+     "low": 48,
+     "none": 21,
+     "unsure": 67
+    }
+   },
+   "warn": {
+    "malignant_low_of_concluded": {
+     "value": 0.054,
+     "interval": [
+      0.011,
+      0.103
+     ]
+    },
+    "malignant_low_of_all": {
+     "value": 0.051,
+     "interval": [
+      0.01,
+      0.092
+     ]
+    },
+    "malignant_told_no_lump": {
+     "value": 0.061,
+     "interval": [
+      0.02,
+      0.112
+     ]
+    },
+    "page_states": {
+     "colour": 4,
+     "high": 104,
+     "low": 52,
+     "none": 23,
+     "unsure": 73
+    }
+   }
+  }
+ }
+}
