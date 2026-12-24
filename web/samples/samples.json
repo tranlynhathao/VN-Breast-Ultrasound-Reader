@@ -1,0 +1,27 @@
+[
+ {
+  "file": "bra-low.png",
+  "name": "Mẫu xác suất thấp",
+  "credit": "BUS-BRA, Gómez-Flores và cộng sự, CC BY 4.0, doi:10.5281/zenodo.8231412. Ảnh giữ kín, model không học; được chọn để minh họa."
+ },
+ {
+  "file": "breast-high.png",
+  "name": "Mẫu xác suất cao, từ bệnh viện lạ (nhãn bộ dữ liệu: ác tính)",
+  "credit": "BrEaST, Pawłowska và cộng sự, CC BY 4.0, doi:10.7937/9wkk-q141. Ảnh giữ kín, model không học; được chọn để minh họa."
+ },
+ {
+  "file": "bra-middle.png",
+  "name": "Mẫu xác suất ở khoảng giữa",
+  "credit": "BUS-BRA, Gómez-Flores và cộng sự, CC BY 4.0, doi:10.5281/zenodo.8231412. Ảnh giữ kín, model không học; được chọn để minh họa."
+ },
+ {
+  "file": "uclm-normal.png",
+  "name": "Mẫu không có u theo nhãn của bộ dữ liệu",
+  "credit": "BUS-UCLM, Vallez và cộng sự, CC BY 4.0, doi:10.17632/7fvgj4jsp7.3. Ảnh giữ kín, model không học; được chọn để minh họa."
+ },
+ {
+  "file": "fetal.png",
+  "name": "Mẫu ảnh lạ: siêu âm đầu thai nhi, không phải vú",
+  "credit": "HC18, van den Heuvel và cộng sự, CC BY 4.0, doi:10.5281/zenodo.1327317."
+ }
+]

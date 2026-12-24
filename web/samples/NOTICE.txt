@@ -1,0 +1,11 @@
+All CC BY 4.0, unchanged apart from the file name.
+breast-*.png: BrEaST, https://doi.org/10.7937/9wkk-q141
+bra-*.png: BUS-BRA, https://doi.org/10.5281/zenodo.8231412
+uclm-*.png: BUS-UCLM, https://doi.org/10.17632/7fvgj4jsp7.3
+fetal.png: HC18, https://doi.org/10.5281/zenodo.1327317
+
+bra-low.png: bra/bus_0047-l
+breast-high.png: breast/case007
+bra-middle.png: bra/bus_0066-l
+uclm-normal.png: uclm/ANFO_000
+fetal.png: 000_HC.png, read as unsure_low

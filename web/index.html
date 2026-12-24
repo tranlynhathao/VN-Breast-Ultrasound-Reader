@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Người đọc thứ hai: siêu âm vú</title>
+<meta name="description" content="Khoanh khối u và ước lượng xác suất ác tính theo model trên ảnh siêu âm vú, chạy ngay trong trình duyệt. Công cụ minh họa, không dùng để chẩn đoán.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <p class="name">Người đọc thứ hai <span>siêu âm vú</span></p>
+  <p class="warn">Công cụ minh họa. <strong>Không dùng để chẩn đoán.</strong></p>
+</header>
+<p id="fake" class="fake" hidden><strong>Đang chạy model giả.</strong> Đường khoanh và con số trên trang chỉ để thử giao diện, không có ý nghĩa gì.</p>
+<main>
+  <section class="stage" aria-label="Ảnh đang đọc">
+    <div id="drop" class="screen">
+      <canvas id="view" width="512" height="512" role="img" aria-label="Ảnh siêu âm và đường khoanh khối u"></canvas>
+      <p id="empty">Kéo một ảnh siêu âm vú vào đây,<br>hoặc chọn một ảnh mẫu bên dưới.</p>
+    </div>
+    <div class="controls">
+      <label class="button">Chọn ảnh từ máy<input id="file" type="file" accept="image/png,image/jpeg,image/bmp,image/webp"></label>
+      <label class="toggle"><input id="show" type="checkbox" checked> Hiện đường khoanh</label>
+      <span class="private">Ảnh không rời khỏi máy của bạn.</span>
+    </div>
+    <ul id="samples" class="samples" aria-label="Ảnh mẫu"></ul>
+    <p id="credit" class="credit"></p>
+  </section>
+  <section class="reading" aria-live="polite">
+    <p id="odd" class="odd" hidden><strong>Ảnh này khác những ảnh siêu âm vú đã biết.</strong> Có thể đây không phải siêu âm vú, hoặc đến từ loại máy model chưa gặp. Trang vẫn đọc, nhưng hãy coi kết quả dưới đây là kém tin cậy.</p>
+    <h1 id="headline">Chưa có ảnh nào</h1>
+    <p id="detail">Model khoanh khối u, ước lượng xác suất ác tính theo model, và nói rõ khi nó không đủ chắc.</p>
+    <p id="maybe" class="odd" hidden><strong id="maybe-title">Có thể không có u.</strong> Đường đứt nét là chỗ model nghi nhất, không phải khối u đã được xác nhận: ở bệnh viện model chưa từng học, có nơi <span id="maybe-share"></span> ảnh không có u vẫn bị khoanh.</p>
+    <figure id="ruler" class="ruler" hidden>
+      <div class="scale"><i id="low"></i><i id="mid"></i><i id="high"></i><b id="needle"></b></div>
+      <div class="ticks"><span>0%</span><span>25</span><span>50</span><span>75</span><span>100%</span></div>
+      <figcaption>Xác suất ác tính theo model: <strong id="percent"></strong><br>Chỉnh theo dữ liệu có 32,5% ca ác tính, nên đây không phải nguy cơ của một người đi khám.</figcaption>
+    </figure>
+    <dl id="facts" hidden>
+      <div><dt>Vùng khoanh chiếm</dt><dd id="share"></dd></div>
+      <div><dt>Thời gian đọc</dt><dd id="time"></dd></div>
+    </dl>
+    <div id="next" class="next" hidden>
+      <h2 id="next-title"></h2>
+      <ul id="next-list"></ul>
+      <p id="next-note"></p>
+    </div>
+    <p id="status" class="status">Đang tải model…</p>
+  </section>
+</main>
+<section class="measured">
+  <div>
+  <h2>Đã đo được gì</h2>
+  <div id="measured"></div>
+  </div>
+  <aside>
+  <h2>Giới hạn</h2>
+  <ul>
+    <li>Học từ ảnh của ba bệnh viện (Brazil, Ai Cập, Tây Ban Nha). Máy hay cách chụp khác có thể làm kết quả sai.</li>
+    <li>Ở bệnh viện chưa từng học, muốn bắt 95% ca ác tính thì chỉ loại đúng 31% đến 46% ca lành.</li>
+    <li>Khi chấm chéo, 5,0% ảnh ác tính bị xếp vào vùng thấp (BUS-BRA: 6,2%).</li>
+    <li>Ảnh không có u vẫn hay bị khoanh: 43% đến 45% ở bệnh viện chưa từng học. Luật giảm khoanh nhầm cũng ẩn mất đường khoanh của một phần ảnh có u.</li>
+    <li>Chỉ huấn luyện một lần cho mỗi phần chia (một hạt giống). Khoảng tin cậy không gồm dao động giữa các lần huấn luyện.</li>
+    <li>Phần ảnh giữ riêng và bộ BrEaST đã được chấm một lần; số ở bảng đầu.</li>
+    <li>Ảnh mẫu lấy từ phần kiểm tra giữ riêng, model không học, và được chọn để minh họa từng trường hợp; chúng không cho biết model đúng bao nhiêu.</li>
+    <li>Chỉ đọc ảnh xám B-mode. Không đọc Doppler, đàn hồi, hay ảnh ngoài vùng vú.</li>
+    <li>Không có đơn vị milimét: ảnh tải lên không cho biết tỉ lệ thật.</li>
+  </ul>
+  </aside>
+</section>
+<footer><a href="https://github.com/tranlynhathao/VN-Breast-Ultrasound-Reader">Mã nguồn và cách đo</a></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

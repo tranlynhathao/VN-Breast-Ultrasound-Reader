@@ -1,0 +1,18 @@
+{
+ "file": "reader.onnx",
+ "fake": false,
+ "scale": 0.3273525369989454,
+ "shift": -0.14147583111075718,
+ "low": 0.10116152142876743,
+ "high": 0.48382487167430577,
+ "outline": 0.5,
+ "smallest": 0.001,
+ "lesion": {
+  "weights": {
+   "peak": 1.0
+  },
+  "shift": 0.0,
+  "at_least": 0.988223671913147
+ },
+ "unseen_normals_outlined": 0.446
+}
