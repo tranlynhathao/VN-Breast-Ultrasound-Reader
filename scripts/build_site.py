@@ -16,34 +16,34 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "scripts")]
 from bus.picture import SIDE, lesion, square  # noqa: E402
 
-NAMES = {"bra": "BUS-BRA (Brazil)", "busi": "BUSI (Ai Cập)", "uclm": "BUS-UCLM (Tây Ban Nha)"}
+NAMES = {"bra": "BUS-BRA (Brazil)", "busi": "BUSI (Egypt)", "uclm": "BUS-UCLM (Spain)"}
 CREDIT = {
-    "breast": "BrEaST, Pawłowska và cộng sự, CC BY 4.0, doi:10.7937/9wkk-q141.",
-    "bra": "BUS-BRA, Gómez-Flores và cộng sự, CC BY 4.0, doi:10.5281/zenodo.8231412.",
-    "uclm": "BUS-UCLM, Vallez và cộng sự, CC BY 4.0, doi:10.17632/7fvgj4jsp7.3.",
-    "fetal": "HC18, van den Heuvel và cộng sự, CC BY 4.0, doi:10.5281/zenodo.1327317.",
+    "breast": "BrEaST, Pawłowska et al., CC BY 4.0, doi:10.7937/9wkk-q141.",
+    "bra": "BUS-BRA, Gómez-Flores et al., CC BY 4.0, doi:10.5281/zenodo.8231412.",
+    "uclm": "BUS-UCLM, Vallez et al., CC BY 4.0, doi:10.17632/7fvgj4jsp7.3.",
+    "fetal": "HC18, van den Heuvel et al., CC BY 4.0, doi:10.5281/zenodo.1327317.",
 }
-HELD = "Ảnh giữ kín, model không học; được chọn để minh họa."
+HELD = "Held-out image the model never learned from; picked as an illustration."
 # file, part, dataset, label in the dataset, what the page says about it, name on the page
 WANT = (
-    ("bra-low", "test", "bra", "benign", "unsure_low", "Mẫu xác suất thấp"),
-    ("breast-high", "outside", "breast", "malignant", "high", "Mẫu xác suất cao, từ bệnh viện lạ (nhãn bộ dữ liệu: ác tính)"),
-    ("bra-middle", "test", "bra", "benign", "unsure", "Mẫu xác suất ở khoảng giữa"),
-    ("uclm-normal", "test", "uclm", "normal", "none", "Mẫu không có u theo nhãn của bộ dữ liệu"),
+    ("bra-low", "test", "bra", "benign", "unsure_low", "Sample with a low probability"),
+    ("breast-high", "outside", "breast", "malignant", "high", "Sample with a high probability, from an unseen hospital (label in the data set: malignant)"),
+    ("bra-middle", "test", "bra", "benign", "unsure", "Sample with a probability in between"),
+    ("uclm-normal", "test", "uclm", "normal", "none", "Sample without a lump, by the data set's label"),
 )
-FETAL = ("fetal", "Mẫu ảnh lạ: siêu âm đầu thai nhi, không phải vú")
+FETAL = ("fetal", "Sample of a foreign image: a fetal head, not a breast")
 
 
-def vi(x: float) -> str:
-    return f"{x:.3f}".replace(".", ",")
+def plain(x: float) -> str:
+    return f"{x:.3f}"
 
 
 def percent(x: float) -> str:
-    return f"{100 * x:.1f}%".replace(".", ",")
+    return f"{100 * x:.1f}%"
 
 
-def span(v: float, interval: list, show=vi) -> str:
-    return f"{show(v)} ({show(interval[0])} đến {show(interval[1])})"
+def span(v: float, interval: list, show=plain) -> str:
+    return f"{show(v)} ({show(interval[0])} to {show(interval[1])})"
 
 
 def wilson(share: float, n: int) -> list[float]:
@@ -56,74 +56,74 @@ def tables(audit: Path, mode: str) -> list[dict]:
     """mode is the gate mode being served (web/models/gate.json), which need not be the one the study ended with."""
     r, base, gate, outline = (json.loads((audit / f"{f}.json").read_text()) for f in ("results", "linear", "gate", "outline"))
     cv, lo = r["cross_validation"], r["hospital_left_out"]
-    out = [{"title": "Phân biệt lành và ác (AUROC, khoảng tin cậy 95%). Một lần huấn luyện cho mỗi phần chia (một hạt giống).",
-            "head": ["Bộ", "Chấm chéo theo bệnh nhân", "Khi không học bộ đó", "Mốc đơn giản khi không học bộ đó"],
-            "rows": [[NAMES[s], span(cv[s]["auroc"], cv[s]["interval"]), span(lo[s]["auroc"], lo[s]["interval"]), vi(base[s]["hospital_left_out"])] for s in NAMES]},
-           {"title": "Ở bệnh viện chưa từng học: đặt ngưỡng bắt 95% ca ác tính thì chỉ loại đúng chừng này ca lành. Độ trùng đường khoanh (Dice) khi chấm chéo.",
-            "head": ["Bộ", "Ca lành loại đúng", "Dice (khoảng 95%)"],
+    out = [{"title": "Telling benign from malignant (AUROC, 95% confidence interval). One training run for each split (one random seed).",
+            "head": ["Data set", "Cross-validated by patient", "Data set left out of training", "Simple baseline, data set left out"],
+            "rows": [[NAMES[s], span(cv[s]["auroc"], cv[s]["interval"]), span(lo[s]["auroc"], lo[s]["interval"]), plain(base[s]["hospital_left_out"])] for s in NAMES]},
+           {"title": "At a hospital left out of training: with the threshold set to catch 95% of the malignant cases, this share of the benign ones is correctly cleared. Overlap of the outlines (Dice) in cross-validation.",
+            "head": ["Data set", "Benign cases cleared", "Dice (95% interval)"],
             "rows": [[NAMES[s], percent(lo[s]["specificity_at_95"]), span(cv[s]["dice"], cv[s]["dice_interval"])] for s in NAMES]}]
     out = held_out(json.loads((audit / "heldout.json").read_text()), mode) + out
     after = outline["after"]
 
     def cell(v: dict, kind: str) -> str:
-        return "bộ không có ảnh loại này" if v[f"{kind}_outlined"] is None else span(v[f"{kind}_outlined"], v[f"{kind}_interval"], percent)
+        return "no such images in this set" if v[f"{kind}_outlined"] is None else span(v[f"{kind}_outlined"], v[f"{kind}_interval"], percent)
 
-    for part, title in (("cross_validation", "chấm chéo"), ("hospital_left_out", "khi không học bộ đó")):
-        out.append({"title": f"Đường khoanh được hiện, {title}. Cột đầu càng cao càng tốt, cột sau càng thấp càng tốt.",
-                    "head": ["Bộ", "Ảnh có u được khoanh", "Ảnh không có u vẫn bị khoanh"],
+    for part, title in (("cross_validation", "cross-validated"), ("hospital_left_out", "data set left out of training")):
+        out.append({"title": f"Outlines shown, {title}. Higher is better in the first column, lower in the second.",
+                    "head": ["Data set", "Images with a lump, outlined", "Images without a lump, outlined anyway"],
                     "rows": [[NAMES[s], cell(after[part][s], "lesion"), cell(after[part][s], "normal")] for s in NAMES]})
-    kinds = {"natural": "Ảnh đời thường (Imagenette)", "xray": "X-quang ngực", "fetal": "Siêu âm thai (HC18)", "noise": "Nhiễu ngẫu nhiên", "flat": "Ảnh một màu"}
+    kinds = {"natural": "Everyday photos (Imagenette)", "xray": "Chest X-rays", "fetal": "Fetal ultrasound (HC18)", "noise": "Random noise", "flat": "One flat tone"}
     block = mode == "block"
-    does, done = ("chặn", "Bị chặn") if block else ("cảnh báo", "Bị cảnh báo")
-    note = "" if block else " Cửa đang ở chế độ cảnh báo: ảnh bị cảnh báo vẫn được đọc; chỉ ảnh gần như một màu bị từ chối."
-    out.append({"title": f"Ảnh không phải siêu âm vú bị {does}, đo trên nửa không dùng để chọn cửa. Càng cao càng tốt.{note}", "head": ["Loại ảnh lạ", "Số ảnh", f"{done} đúng (khoảng 95%)"],
+    does, done = ("blocked", "Blocked") if block else ("flagged", "Flagged")
+    note = "" if block else " The check only warns: a flagged image is still read, and only an image of almost one flat tone is refused."
+    out.append({"title": f"Images that are not breast ultrasound and were {does}, measured on the half not used to choose the check. Higher is better.{note}", "head": ["Kind of foreign image", "Images", f"{done} correctly (95% interval)"],
                 "rows": [[kinds.get(k, k), v["images"], span(v["share"], wilson(v["share"], v["images"]), percent)] for k, v in gate["refused"].items()]})
-    out.append({"title": f"Ảnh siêu âm vú bị {does} nhầm, ở bệnh viện không có trong tham chiếu. Càng thấp càng tốt. Cấu hình cửa được chọn khi nhìn chính ba số này, nên chúng lạc quan.",
-                "head": ["Bệnh viện", "Số ảnh", f"{done} nhầm (khoảng 95%)"],
+    out.append({"title": f"Breast ultrasound images wrongly {does}, at a hospital missing from the reference. Lower is better. The check was configured while looking at these three numbers, so they are optimistic.",
+                "head": ["Hospital", "Images", f"{done} wrongly (95% interval)"],
                 "rows": [[NAMES[s], v["images"], span(v["wrongly_refused"], wilson(v["wrongly_refused"], v["images"]), percent)] for s, v in gate["hospital_not_in_reference"].items()]})
     return out
 
 
 def shown(f: dict | None, show=percent) -> str:
-    return "không đo được" if f is None else span(f["value"], f["interval"], show)
+    return "not measurable" if f is None else span(f["value"], f["interval"], show)
 
 
 def states(counts: dict) -> str:
-    names = {"high": "xác suất cao", "unsure_low": "xác suất thấp", "low": "xác suất thấp", "unsure": "ở giữa", "none": "không khoanh",
-             "colour": "từ chối vì ảnh màu", "flat": "từ chối vì một màu", "foreign": "từ chối là ảnh lạ"}
+    names = {"high": "high probability", "unsure_low": "low probability", "low": "low probability", "unsure": "in between", "none": "no outline",
+             "colour": "refused as a colour image", "flat": "refused as one flat tone", "foreign": "refused as foreign"}
     return ", ".join(f"{names[k]} {v}" for k, v in sorted(counts.items(), key=lambda kv: -kv[1]))
 
 
 def held_out(result: dict, mode: str) -> list[dict]:
     """The three figures named in advance and those that decided the rules, whatever they turned out to be.
 
-    Scored while "xác suất thấp" was still called "leaning benign"; the images below the low cut point are the same ones.
+    Scored while "low probability" was still called "leaning benign"; the images below the low cut point are the same ones.
     """
     outside, test = result["outside"]["all"], result["test"]
     both = (outside, test["all"])
-    low = "Ảnh ác có xác suất dưới ngưỡng thấp"
-    main = [["BrEaST (Ba Lan, bệnh viện lạ): AUROC", shown(outside["auroc"], vi)],
-            [f"BrEaST: {low.lower()}, trên ảnh ác được cho xác suất", shown(outside[mode]["malignant_low_of_concluded"])],
-            [f"BrEaST: {low.lower()}, trên mọi ảnh ác", shown(outside[mode]["malignant_low_of_all"])]]
-    main += [[f"Bệnh nhân mới, {NAMES[s]}: AUROC", shown(test[s]["auroc"], vi)] for s in NAMES if s in test]
-    other = [["AUROC", *(shown(p["auroc"], vi) for p in both)],
-             [f"{low} (trên ảnh được cho xác suất)", *(shown(p[mode]["malignant_low_of_concluded"]) for p in both)],
-             ["Ảnh ác nhận câu “không thấy khối u đủ rõ”", *(shown(p[mode]["malignant_told_no_lump"]) for p in both)],
-             ["Ảnh bị cửa ảnh lạ gắn cờ", *(percent(p["flagged_by_gate"]) for p in both)],
-             ["Ảnh có u được khoanh", *(percent(p["lesion_images_outlined"]) for p in both)],
-             ["Ảnh không có u vẫn bị khoanh", *(percent(p["normal_images_outlined"]) for p in both)],
-             ["Dice", *(shown(p["dice"], vi) for p in both)],
-             ["Trang nói gì (số ảnh)", *(states(p[mode]["page_states"]) for p in both)]]
+    low = "Malignant images below the low threshold"
+    main = [["BrEaST (Poland, unseen hospital): AUROC", shown(outside["auroc"], plain)],
+            [f"BrEaST: {low.lower()}, of the malignant images given a probability", shown(outside[mode]["malignant_low_of_concluded"])],
+            [f"BrEaST: {low.lower()}, of all malignant images", shown(outside[mode]["malignant_low_of_all"])]]
+    main += [[f"New patients, {NAMES[s]}: AUROC", shown(test[s]["auroc"], plain)] for s in NAMES if s in test]
+    other = [["AUROC", *(shown(p["auroc"], plain) for p in both)],
+             [f"{low} (of those given a probability)", *(shown(p[mode]["malignant_low_of_concluded"]) for p in both)],
+             ["Malignant images told “no lump that is clear enough”", *(shown(p[mode]["malignant_told_no_lump"]) for p in both)],
+             ["Images flagged as foreign", *(percent(p["flagged_by_gate"]) for p in both)],
+             ["Images with a lump, outlined", *(percent(p["lesion_images_outlined"]) for p in both)],
+             ["Images without a lump, outlined anyway", *(percent(p["normal_images_outlined"]) for p in both)],
+             ["Dice", *(shown(p["dice"], plain) for p in both)],
+             ["What the page says (images)", *(states(p[mode]["page_states"]) for p in both)]]
     notes = [
-        "AUROC tính trên mọi ảnh có u, kể cả ảnh trang từ chối đọc.",
-        f"BrEaST có {outside['lesion_images']} ảnh có u, mỗi bệnh nhân một ảnh. BUS-UCLM trong phần này chỉ có {test['uclm']['groups']} nhóm bệnh nhân, nên khoảng rất rộng.",
-        f"Sau khi chấm, trang đổi hai điều theo luật viết từ trước: cửa ảnh lạ chuyển từ chặn sang cảnh báo (gắn cờ {percent(outside['flagged_by_gate'])} ảnh BrEaST, quá mức 10%), "
-        f"và xác suất thấp không còn được gọi là một kết luận (cận trên tỉ lệ ảnh ác dưới ngưỡng ở BrEaST là {percent(outside[mode]['malignant_low_of_concluded']['interval'][1])}).",
-        "Lần chấm đầu dừng trước khi có số nào vì 13 ảnh BUS-UCLM có mặt nạ khác khung; script được sửa đúng chỗ đó khi chưa có kết quả.",
-        f"Vì vậy Dice thiếu {test['all']['lesion_images_without_dice']} ảnh có u lành của một nhóm BUS-UCLM.",
+        "AUROC covers every image with a lump, including those the page refuses to read.",
+        f"BrEaST has {outside['lesion_images']} images with a lump, one for each patient. BUS-UCLM has only {test['uclm']['groups']} groups of patients in this part, so its interval is very wide.",
+        f"After scoring, two things on the page changed by rules written beforehand. The check for foreign images now warns instead of blocking (it flagged {percent(outside['flagged_by_gate'])} of BrEaST, above the 10% limit), "
+        f"and a low probability no longer counts as a conclusion (the upper bound of the malignant share below the threshold in BrEaST is {percent(outside[mode]['malignant_low_of_concluded']['interval'][1])}).",
+        "The first scoring run stopped before it gave any number, because the masks of 13 BUS-UCLM images have another size; only that was fixed, before any result was seen.",
+        f"This is why Dice leaves out {test['all']['lesion_images_without_dice']} images with a benign lump from one BUS-UCLM group.",
     ]
-    return [{"title": "Ảnh giữ kín, model không học, chấm một lần (khoảng tin cậy 95%). Bộ bệnh viện lạ đứng trước.", "head": ["Số chính", "Kết quả"], "rows": main},
-            {"title": "Các số quyết định và số đi kèm.", "head": ["Số đo", "BrEaST", "Ba bệnh viện đã học, bệnh nhân mới"], "rows": other, "notes": notes}]
+    return [{"title": "Held-out images the model never learned from, scored once (95% confidence interval). The unseen hospital comes first.", "head": ["Main figure", "Result"], "rows": main},
+            {"title": "The figures that decided the rules, and those beside them.", "head": ["Measure", "BrEaST", "The three known hospitals, new patients"], "rows": other, "notes": notes}]
 
 
 def annotation(masks: list[Path], to: Path) -> str:
