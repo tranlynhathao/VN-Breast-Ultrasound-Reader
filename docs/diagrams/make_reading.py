@@ -5,10 +5,10 @@ from html import escape
 from pathlib import Path
 
 HERE = Path(__file__).parent
-BOX = "rounded=1;arcSize=8;html=0;strokeWidth=1.5;fontFamily=Helvetica;fontColor=#1C1F22;"
-PLAIN, FOCAL = "fillColor=#FFFFFF;strokeColor=#1C1F22;", "fillColor=#D8F5EC;strokeColor=#0F7D62;strokeWidth=2;"
-TEXT = "text;html=0;align=center;verticalAlign=top;fontFamily=Helvetica;fontColor=#1C1F22;"
-EDGE = "edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;strokeColor=#56646C;strokeWidth=1.5;endArrow=block;"
+BOX = "rounded=1;arcSize=8;html=0;strokeWidth=1.5;fontFamily=Helvetica;fontColor=#270b30;"
+PLAIN, FOCAL = "fillColor=#FFFFFF;strokeColor=#270b30;", "fillColor=#f7dfe4;strokeColor=#8a2a63;strokeWidth=2;"
+TEXT = "text;html=0;align=center;verticalAlign=top;fontFamily=Helvetica;fontColor=#270b30;"
+EDGE = "edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;strokeColor=#6b4a74;strokeWidth=1.5;endArrow=block;"
 NODES = (  # id, icon, title, detail, x, y, look
     ("image", "photo", "Ultrasound image", "stays on the device", 10, 110, PLAIN),
     ("square", "adjustments", "Grayscale square", "256 x 256", 210, 110, PLAIN),

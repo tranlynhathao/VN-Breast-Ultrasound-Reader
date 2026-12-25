@@ -1,4 +1,4 @@
-All CC BY 4.0, unchanged apart from the file name.
+All CC BY 4.0, unchanged apart from the file name. *.mask.png: the data set's own lesion mask, padded to a square and resized to 256 pixels.
 breast-*.png: BrEaST, https://doi.org/10.7937/9wkk-q141
 bra-*.png: BUS-BRA, https://doi.org/10.5281/zenodo.8231412
 uclm-*.png: BUS-UCLM, https://doi.org/10.17632/7fvgj4jsp7.3
