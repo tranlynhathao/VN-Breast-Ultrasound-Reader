@@ -51,3 +51,33 @@ export function dice(a, b) {
   const sum = area(a) + area(b);
   return sum ? (2 * a.reduce((n, v, i) => n + (v & b[i]), 0)) / sum : 1;
 }
+
+/**
+ * The two axes a lump is measured by: the longest distance between two points of a closed line, and the
+ * widest chord at a right angle to it. Each axis is a pair of points.
+ */
+export function calipers(points) {
+  let long = [points[0], points[0]], most = -1;
+  for (let i = 0; i < points.length; i++)
+    for (let j = i + 1; j < points.length; j++) {
+      const d = (points[i][0] - points[j][0]) ** 2 + (points[i][1] - points[j][1]) ** 2;
+      if (d > most) (most = d), (long = [points[i], points[j]]);
+    }
+  const [[x0, y0], [x1, y1]] = long, length = Math.sqrt(most) || 1, ux = (x1 - x0) / length, uy = (y1 - y0) / length;
+  const along = points.map(([x, y]) => (x - x0) * ux + (y - y0) * uy), across = points.map(([x, y]) => (y - y0) * ux - (x - x0) * uy);
+  let short = [long[0], long[0]], wide = 0;
+  for (let step = 1; step < 100; step++) {
+    const s = (length * step) / 100;
+    let low = Infinity, high = -Infinity;
+    for (let i = 0; i < points.length; i++) {
+      const n = (i + 1) % points.length;
+      if (along[i] <= s === along[n] <= s) continue;
+      const v = across[i] + ((s - along[i]) / (along[n] - along[i])) * (across[n] - across[i]);
+      (low = Math.min(low, v)), (high = Math.max(high, v));
+    }
+    if (high - low > wide) (wide = high - low), (short = [low, high].map((v) => [x0 + s * ux - v * uy, y0 + s * uy + v * ux]));
+  }
+  return { long, short };
+}
+
+export const reach = ([[x0, y0], [x1, y1]]) => Math.hypot(x1 - x0, y1 - y0);

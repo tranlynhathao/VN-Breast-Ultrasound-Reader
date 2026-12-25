@@ -34,14 +34,15 @@ async function open(fake = {}, options = {}) {
   await context.route("https://cdn.jsdelivr.net/**", (route) => route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: runtime }));
   await page.addInitScript((f) => (globalThis.fake = f), { go: true, distance: 0, logit: 6, r: 40, ...fake });
   await page.goto(home);
-  await page.locator("#samples [aria-pressed=true]").waitFor();
+  await page.locator("html[data-ready] #samples [aria-pressed=true]").waitFor();
   return { page, errors, close: () => context.close() };
 }
 const done = (page) => page.getByText(/^Read in \d+ ms/).waitFor();
-/** Draw a circle, in the 256 units the model sees. */
+/** Draw a circle, in the 256 units the model sees: the image lies in the middle of that square. */
 async function ring(page, x, y, r) {
   const box = await page.locator("#view").boundingBox();
-  const at = (t) => [box.x + ((x + r * Math.cos(t)) / 256) * box.width, box.y + ((y + r * Math.sin(t)) / 256) * box.height];
+  const [w, h] = (await page.locator("#film").getAttribute("data-size")).split("x").map(Number), n = Math.max(w, h);
+  const at = (t) => [box.x + ((((x + r * Math.cos(t)) / 256) * n - (n - w) / 2) / w) * box.width, box.y + ((((y + r * Math.sin(t)) / 256) * n - (n - h) / 2) / h) * box.height];
   await page.mouse.move(...at(0));
   await page.mouse.down();
   for (let t = 0; t < 6.2; t += 0.1) await page.mouse.move(...at(t));
@@ -51,55 +52,77 @@ const pink = (page) =>
   page.locator("#view").evaluate((c) => {
     const { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
     let n = 0;
-    for (let i = 0; i < data.length; i += 4) n += data[i] > 230 && data[i + 1] < 130 && data[i + 2] > 120;
+    for (let i = 0; i < data.length; i += 4) n += data[i] > 230 && data[i + 1] < 150 && data[i + 2] > 140;
     return n;
   });
 const rows = (page) => page.locator("#pairs tr").allInnerTexts().then((all) => all.map((t) => t.replace(/\s+/g, " ").trim()));
 
+const overlap = async (page) => Number((await rows(page))[0].split(" ").at(-1));
+
 const tests = {
-  async "the model keeps quiet until the visitor has drawn, then both are compared"() {
+  async "every sample is read at once and the first screen says what the model found"() {
     const { page, errors, close } = await open();
     await done(page);
+    await page.waitForFunction(() => ![...document.querySelectorAll(".says")].some((e) => /Waiting/.test(e.textContent)));
+    assert.equal(await page.locator("#samples button").count(), 5);
+    assert.ok((await page.locator(".says").allInnerTexts()).every((t) => /^\d+%, high range$/.test(t)), "the scripted network says the same of all");
+    assert.equal(await page.locator("#headline").textContent(), "Leaning malignant");
+    assert.ok((await pink(page)) > 200);
+    const [you, model, book] = await page.locator("#sizes tbody tr").first().locator("td").allInnerTexts();
+    assert.equal(you, "not drawn");
+    assert.ok(Math.abs(Number(model) - (80 * 537) / 256) < 6, `a disc of 80 of the 256 units, in pixels of the image: ${model}`);
+    assert.ok(Number(book) > 50);
+    assert.deepEqual(errors, []);
+    await close();
+  },
+  async "on request the model keeps quiet until the visitor has drawn, then both are compared"() {
+    const { page, errors, close } = await open();
+    await done(page);
+    await page.locator("#blind").check();
     assert.equal(await page.locator("#after").isVisible(), false);
     assert.equal(await pink(page), 0);
-    assert.doesNotMatch(await page.locator("body").innerText(), /label in the data set/, "the sample's name would give the answer away");
+    const said = await page.locator("body").innerText();
+    assert.doesNotMatch(said, /label in the data set/, "the sample's name would give the answer away");
+    assert.doesNotMatch(said, /\d%, (high|low|unsure) range/);
     await ring(page, 128, 128, 40);
-    const match = await page.locator("#match").textContent();
-    assert.ok(Number(/0\.\d\d|1\.00/.exec(match)[0]) > 0.96, match);
-    assert.equal((await rows(page)).length, 3);
+    assert.ok((await overlap(page)) > 0.96, (await rows(page))[0]);
+    assert.ok((await rows(page)).every((r) => /0\.\d\d|1\.00/.test(r)));
     assert.equal(await page.locator("#headline").textContent(), "Leaning malignant");
-    await page.waitForTimeout(1900);
+    await page.locator("#layers [value=you]").uncheck(); // it lies on top of the model's line here
     assert.ok((await pink(page)) > 200);
-    await page.locator("#show").uncheck();
+    await page.locator("#layers [value=model]").uncheck();
     assert.equal(await pink(page), 0);
+    await page.locator("#again").click();
+    assert.equal(await page.locator("#after").isVisible(), false);
+    await page.locator("#skip").click();
+    assert.ok(await page.locator("#after").isVisible());
     assert.deepEqual(errors, []);
     await close();
   },
   async "an outline drawn while the model still loads is kept and answered later"() {
     const { page, errors, close } = await open({ go: false });
-    await page.getByText("Loading the model").waitFor();
+    await page.getByText("The model is loading").waitFor();
     await ring(page, 150, 128, 40);
-    assert.match(await page.locator("#ask").textContent(), /Your answer is in/);
+    assert.match(await page.locator("#ask").textContent(), /Your outline is compared with/);
+    assert.equal(await page.locator("#sizes td:nth-child(3)").first().innerText(), "reading");
     await page.evaluate(() => (globalThis.fake.go = true));
     await page.locator("#after").waitFor();
-    assert.match(await page.locator("#match").textContent(), /overlap 0\.[56]\d/);
+    const got = await overlap(page);
+    assert.ok(got >= 0.5 && got < 0.7, String(got));
     assert.deepEqual(errors, []);
     await close();
   },
-  async "seeing no lump and only looking are answers too"() {
+  async "seeing no lump is an answer too"() {
     const { page, errors, close } = await open({ r: 0 }, { reducedMotion: "reduce" });
     await page.locator("#samples button").nth(3).click(); // the data set marks no lump here
     await page.getByText("BUS-UCLM, Vallez").waitFor();
     await done(page);
     await page.locator("#nothing").click();
-    assert.equal(await page.locator("#match").textContent(), "Neither you nor the model drew anything.");
-    assert.deepEqual(await rows(page), ["the data set's annotator marked no lump"]);
+    assert.deepEqual(await page.locator("#sizes tbody tr").first().locator("td").allInnerTexts(), ["no lump", "not drawn", "no lump"]);
+    assert.ok((await rows(page)).every((r) => r.endsWith("none")));
     assert.equal(await page.locator("#headline").textContent(), "No lump that is clear enough");
     assert.equal(await page.locator("#ruler").isVisible(), false);
-    await page.locator("#again").click();
-    assert.equal(await page.locator("#after").isVisible(), false);
-    await page.locator("#skip").click();
-    assert.equal(await page.locator("#match").textContent(), "The model drew nothing.");
+    assert.match(await page.locator("#samples [aria-pressed=true]").innerText(), /No clear lump\s+You saw no lump/);
     assert.deepEqual(errors, []);
     await close();
   },
@@ -110,10 +133,28 @@ const tests = {
     assert.match(await page.locator("#ask").textContent(), /too small/);
     await page.locator("#view").focus();
     for (const key of ["ArrowRight", "ArrowLeft", "Shift+ArrowUp", "Enter"]) await page.keyboard.press(key);
-    assert.match(await page.locator("#match").textContent(), /overlap 0\.[67]\d/);
+    const got = await overlap(page);
+    assert.ok(got >= 0.6 && got < 0.8, String(got));
     assert.equal(await page.locator("#headline").textContent(), "Not sure enough to say");
     assert.ok(await page.locator("#odd").isVisible(), "a picture unlike the others is flagged");
     assert.ok(await page.locator("#maybe").isVisible());
+    assert.deepEqual(errors, []);
+    await close();
+  },
+  async "each image keeps its own outline, and the results can be saved"() {
+    const { page, errors, close } = await open();
+    await done(page);
+    await ring(page, 128, 128, 40);
+    await page.locator("#samples button").nth(0).click();
+    assert.equal(await page.locator("#sizes td").nth(0).innerText(), "");
+    assert.equal(await page.locator("#sizes tbody td").nth(0).innerText(), "not drawn");
+    await page.locator("#samples button").nth(1).click();
+    assert.ok((await overlap(page)) > 0.96);
+    await page.waitForFunction(() => ![...document.querySelectorAll(".says")].some((e) => /Waiting/.test(e.textContent)));
+    const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
+    const lines = (await readFile(await file.path(), "utf8")).trim().split("\n");
+    assert.equal(lines.length, 6);
+    assert.match(lines[2], /^Sample 2,Leaning malignant,0\.\d{3},\d+\.\d,\d+\.\d,\d+\.\d,\d+\.\d,\d+\.\d\d,(0\.9\d\d|1\.000),0\.\d{3},0\.\d{3}$/);
     assert.deepEqual(errors, []);
     await close();
   },
@@ -121,13 +162,52 @@ const tests = {
     const { page, errors, close } = await open({}, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
     await done(page);
     await page.locator("#file").setInputFiles({ name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("no picture") });
-    await page.getByText("This file could not be opened").waitFor();
-    await page.locator("#file").setInputFiles(join(root, "samples/bra-low.png"));
+    await page.getByText("This file could not be opened: a.txt").waitFor();
+    await page.locator("#file").setInputFiles([join(root, "samples/bra-low.png"), join(root, "samples/bra-middle.png")]);
+    await page.locator("#samples [aria-pressed=true]", { hasText: "bra-low.png" }).waitFor();
     await done(page);
+    assert.equal(await page.locator("#samples button").count(), 7);
     assert.equal(await page.locator("#credit").textContent(), "");
+    await page.locator("#view").scrollIntoViewIfNeeded();
     await ring(page, 128, 128, 30);
-    assert.equal((await rows(page)).length, 1);
+    assert.ok((await overlap(page)) > 0.6);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.locator("#tab-accuracy").click();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.setViewportSize({ width: 320, height: 700 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.locator("#tab-reader").click();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.deepEqual(errors, []);
+    await close();
+  },
+  async "the work fits one screen, in few sizes of type"() {
+    for (const [width, height] of [[1440, 900], [2560, 1355]]) {
+      const { page, errors, close } = await open({}, { viewport: { width, height } });
+      await done(page);
+      await ring(page, 128, 128, 40);
+      const seen = await page.evaluate(() => {
+        const parts = ["#samples", "#save", "#layers", "#film", "#nothing", "#headline", "#ruler", "#sizes", "#pairs", "#named"], sizes = new Set();
+        for (const el of document.querySelectorAll("body *")) if (el.checkVisibility() && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) sizes.add(parseFloat(getComputedStyle(el).fontSize));
+        return {
+          scroll: document.documentElement.scrollHeight - innerHeight,
+          out: parts.filter((p) => { const r = document.querySelector(p).getBoundingClientRect(); return !r.width || r.bottom > innerHeight + 1 || r.right > innerWidth + 1; }),
+          sizes: [...sizes],
+        };
+      });
+      assert.equal(seen.scroll, 0);
+      assert.deepEqual(seen.out, []);
+      assert.ok(Math.max(...seen.sizes) <= 20 && seen.sizes.length <= 5, String(seen.sizes));
+      assert.deepEqual(errors, []);
+      await close();
+    }
+  },
+  async "the measurements have their own view"() {
+    const { page, errors, close } = await open();
+    await page.locator("#tab-accuracy").click();
+    assert.ok(await page.locator("#reader").isHidden());
+    assert.equal(await page.locator("#measured article").count(), 8);
+    assert.match(await page.locator("#measured article").first().innerText(), /0\.820\s+0\.767 to 0\.869/);
     assert.deepEqual(errors, []);
     await close();
   },

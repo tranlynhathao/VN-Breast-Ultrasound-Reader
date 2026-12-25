@@ -3,84 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#3a1645">
+<meta name="theme-color" content="#0c0d0f">
 <title>Second Reader: breast ultrasound</title>
-<meta name="description" content="Outline the lump on a breast ultrasound image first, then compare your line with the model's and with the data set's, all in the browser. A demonstration, not for diagnosis.">
+<meta name="description" content="Outline a lump on a breast ultrasound image, measure it, and compare your line with the model's and with the data set's, all in the browser. A demonstration, not for diagnosis.">
 <link rel="icon" href="favicon.svg">
-<link rel="preload" href="fonts/epilogue-400-900-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="fonts/epilogue.css">
+<link rel="preload" href="fonts/atkinson-next-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/atkinson-next.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<header class="bar">
+  <h1>Second Reader</h1>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <a role="tab" href="#reader" id="tab-reader" aria-controls="reader" aria-selected="true">Images</a>
+    <a role="tab" href="#accuracy" id="tab-accuracy" aria-controls="accuracy" aria-selected="false" tabindex="-1">Accuracy and limits</a>
+  </nav>
+  <p class="warn">A demonstration, not for diagnosis</p>
+  <a class="code" href="https://github.com/tranlynhathao/VN-Breast-Ultrasound-Reader">Code</a>
+</header>
 <p id="fake" class="fake" hidden><strong>A stand-in model is running.</strong> The outlines and numbers on this page only exercise the interface and mean nothing.</p>
-<div class="room">
-  <header>
-    <p class="name">Second Reader</p>
-    <p class="warn">A demonstration. <strong>Not for diagnosis.</strong></p>
-  </header>
-  <div id="drop" class="film">
-    <canvas id="view" tabindex="0" role="application" aria-label="Ultrasound image. Drag to outline the lump. By keyboard: arrows move the ring, Shift and arrows resize it, Enter confirms."></canvas>
+<main>
+<section class="view reader" id="reader" role="tabpanel" aria-labelledby="tab-reader">
+  <div class="cases" id="drop">
+    <h2>Breast ultrasound images</h2>
+    <ol id="samples"></ol>
+    <div class="own">
+      <label class="button" for="file">Open images<input id="file" type="file" multiple accept="image/png,image/jpeg,image/bmp,image/webp"></label>
+      <button type="button" class="button" id="save" disabled>Save results (CSV)</button>
+      <p>Images never leave this computer.</p>
+      <p id="notice" class="notice" role="status"></p>
+    </div>
   </div>
-  <main>
-    <section id="before">
-      <h1>You draw first.</h1>
-      <p id="ask">Drag a line around the lump you see. The model shows its own line afterwards, so that you can compare.</p>
-      <div class="acts">
-        <button type="button" id="nothing">I don't see a lump</button>
-        <button type="button" id="skip">Just show me</button>
+
+  <div class="viewer">
+    <div class="tools">
+      <fieldset id="layers">
+        <legend class="sr">Lines on the image</legend>
+        <label class="you"><input type="checkbox" value="you" checked>You</label>
+        <label class="model"><input type="checkbox" value="model" checked>Model</label>
+        <label class="book" id="book-layer"><input type="checkbox" value="book" checked>Data set</label>
+        <label><input type="checkbox" value="calipers" checked>Calipers</label>
+      </fieldset>
+      <div class="light">
+        <label>Brightness <input id="brightness" type="range" min="50" max="250" value="100"></label>
+        <label>Contrast <input id="contrast" type="range" min="50" max="250" value="100"></label>
+        <button type="button" class="link" id="plain" disabled>Reset</button>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="film" id="film">
+        <canvas id="picture"></canvas>
+        <canvas id="view" tabindex="0" role="application" aria-label="Ultrasound image. Drag to outline the lump. By keyboard: arrows move the ring, Shift and arrows resize it, Enter confirms."></canvas>
+      </div>
+    </div>
+    <div class="hand">
+      <p id="ask" role="status"></p>
+      <button type="button" class="button" id="nothing">I see no lump</button>
+      <button type="button" class="button" id="again" disabled>Clear my answer</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <section class="reading" id="reading" aria-labelledby="reading-title" aria-live="polite">
+      <div class="head">
+        <h2 id="reading-title">Model reading</h2>
+        <label class="blind"><input type="checkbox" id="blind">Hide until I have answered</label>
+      </div>
+      <div id="before" hidden>
+        <p id="wait"></p>
+        <button type="button" class="link" id="skip">Show it now</button>
+      </div>
+      <div id="after" hidden>
+        <p id="odd" class="caution" hidden><strong>This image is unlike the breast ultrasound images on file.</strong> It may not be a breast ultrasound at all, or it may come from a kind of scanner the model has never met. It is still read, but trust the result less.</p>
+        <p id="headline" class="headline"></p>
+        <figure id="ruler" class="ruler" hidden>
+          <div class="scale"><i id="low"></i><i id="mid"></i><i id="high"></i><b id="needle"><span id="percent"></span></b></div>
+          <div class="ticks" aria-hidden="true"><span>0</span><span id="cut-low"></span><span id="cut-high"></span><span>100%</span></div>
+          <figcaption>Probability of malignancy according to the model. In the hatched range it is often wrong. It was calibrated on data in which 32.5% of cases are malignant, so this is not the risk of someone walking into a clinic.</figcaption>
+        </figure>
+        <p id="detail"></p>
+        <p id="maybe" class="caution" hidden><strong id="maybe-title">There may be no lump.</strong> The dashed line is the spot the model suspects most: at one hospital it had never learned from, <span id="maybe-share"></span> of the images without a lump were outlined anyway.</p>
+        <div id="next" class="next" hidden>
+          <h3 id="next-title"></h3>
+          <ul id="next-list"></ul>
+          <p id="next-note"></p>
+        </div>
       </div>
     </section>
-    <section id="after" class="reading" aria-live="polite" hidden>
-      <h1 id="match"></h1>
-      <table id="pairs"><caption>How far two outlines overlap (Dice): 1 is a perfect fit, 0 means they never touch.</caption><tbody></tbody></table>
-      <p id="odd" class="odd" hidden><strong>This image is unlike the breast ultrasound images on file.</strong> It may not be a breast ultrasound at all, or it may come from a kind of scanner the model has never met. The page still reads it, but trust the result below less.</p>
-      <h2 id="headline"></h2>
-      <p id="detail"></p>
-      <figure id="ruler" class="ruler" hidden>
-        <div class="scale"><i id="low"></i><i id="mid"></i><i id="high"></i><b id="needle"><span id="percent"></span></b></div>
-        <div class="ticks" aria-hidden="true"><span>0</span><span id="cut-low"></span><span id="cut-high"></span><span>100%</span></div>
-        <figcaption>Probability of malignancy according to the model. The hatched stretch is where it is often wrong. It was calibrated on data in which 32.5% of cases are malignant, so this is not the risk of someone walking into a clinic.</figcaption>
-      </figure>
-      <p id="maybe" class="odd" hidden><strong id="maybe-title">There may be no lump.</strong> The dashed line is the spot the model suspects most, not a confirmed lump: at one hospital it had never learned from, <span id="maybe-share"></span> of the images without a lump were outlined anyway.</p>
-      <div id="next" class="next" hidden>
-        <h3 id="next-title"></h3>
-        <ul id="next-list"></ul>
-        <p id="next-note"></p>
-      </div>
-      <div class="acts">
-        <button type="button" id="again">Draw again</button>
-        <label><input id="show" type="checkbox" checked> Show the lines</label>
-      </div>
+
+    <section aria-labelledby="outlines-title">
+      <h2 id="outlines-title">Outlines <span class="small">in pixels, true scale unknown</span></h2>
+      <table id="sizes">
+        <thead><tr><td></td><th scope="col" class="you">You</th><th scope="col" class="model">Model</th><th scope="col" class="book">Data set</th></tr></thead>
+        <tbody></tbody>
+      </table>
     </section>
-    <p id="status" class="status" role="status">Loading the model…</p>
-  </main>
-  <section class="picker" aria-label="Choose an image">
-    <ul id="samples"></ul>
-    <label class="own">Open your own image<input id="file" type="file" accept="image/png,image/jpeg,image/bmp,image/webp"></label>
-    <p class="private">The image never leaves your computer.</p>
-    <p id="credit" class="credit"></p>
-  </section>
-</div>
-<section class="measured">
-  <h2>What was measured</h2>
-  <p class="axis">The rule under each number runs from 0 to 1, or from 0 to 100%. The solid part is the 95% confidence interval.</p>
+
+    <section aria-labelledby="overlap-title">
+      <h2 id="overlap-title">Overlap <span class="small">Dice score, from 0 to 1 for a perfect fit</span></h2>
+      <table id="pairs"><tbody></tbody></table>
+    </section>
+
+    <section class="about" aria-label="About this image">
+      <p id="named"></p>
+      <p id="credit" class="small"></p>
+      <p id="status" class="small" role="status"></p>
+    </section>
+  </div>
+</section>
+
+<section class="view accuracy" id="accuracy" role="tabpanel" aria-labelledby="tab-accuracy" hidden>
   <div id="measured"></div>
+  <section class="limits">
+    <h2>Limits</h2>
+    <ul>
+      <li>The model learned from the images of three hospitals (Brazil, Egypt, Spain). Another scanner or another way of scanning can make it wrong.</li>
+      <li>At a hospital it never learned from, catching 95% of the malignant cases leaves only 31% to 46% of the benign ones correctly cleared.</li>
+      <li>In cross-validation, 5.0% of the malignant images fell into the low range (BUS-BRA: 6.2%).</li>
+      <li>Images without a lump are still often outlined: 43% to 45% at hospitals it never learned from. The rule that reduces these false outlines also hides the outline on some images that do have a lump.</li>
+      <li>Each split was trained once, with one random seed. The confidence intervals leave out the variation between training runs.</li>
+      <li>The held-out images and the BrEaST set were scored once; the numbers are in the first table.</li>
+      <li>The sample images come from the held-out test part, which the model never learned from. They were picked to illustrate each case and say nothing about how often the model is right.</li>
+      <li>It reads grey B-mode images only: no Doppler, no elastography, nothing outside the breast.</li>
+      <li>There are no millimetres: an opened image does not tell its true scale.</li>
+    </ul>
+    <p>The line under each number runs from 0 to 1, or from 0 to 100%. Its bright part is the 95% confidence interval.</p>
+    <p><a href="https://github.com/tranlynhathao/VN-Breast-Ultrasound-Reader">Source code and how it was measured</a></p>
+  </section>
 </section>
-<section class="limits">
-  <h2>Limits</h2>
-  <ul>
-    <li>The model learned from the images of three hospitals (Brazil, Egypt, Spain). Another scanner or another way of scanning can make it wrong.</li>
-    <li>At a hospital it never learned from, catching 95% of the malignant cases leaves only 31% to 46% of the benign ones correctly cleared.</li>
-    <li>In cross-validation, 5.0% of the malignant images fell into the low range (BUS-BRA: 6.2%).</li>
-    <li>Images without a lump are still often outlined: 43% to 45% at hospitals it never learned from. The rule that reduces these false outlines also hides the outline on some images that do have a lump.</li>
-    <li>Each split was trained once, with one random seed. The confidence intervals leave out the variation between training runs.</li>
-    <li>The held-out images and the BrEaST set were scored once; the numbers are in the first table.</li>
-    <li>The sample images come from the held-out test part, which the model never learned from. They were picked to illustrate each case and say nothing about how often the model is right.</li>
-    <li>It reads grey B-mode images only: no Doppler, no elastography, nothing outside the breast.</li>
-    <li>There are no millimetres: an opened image does not tell its true scale.</li>
-  </ul>
-  <p><a href="https://github.com/tranlynhathao/VN-Breast-Ultrasound-Reader">Source code and how it was measured</a></p>
-</section>
+</main>
 <script type="module" src="app.js"></script>
 </body>
 </html>

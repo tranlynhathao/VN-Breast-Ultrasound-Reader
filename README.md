@@ -4,9 +4,9 @@ A second reader for breast ultrasound. It outlines a lump, gives a probability o
 
 **Live demo:** https://tranlynhathao.github.io/VN-Breast-Ultrasound-Reader/
 
-<p align="center"><a href="https://tranlynhathao.github.io/VN-Breast-Ultrasound-Reader/"><img src="docs/img/demo.jpg" width="830" alt="The page after a visitor has outlined a lump. On the ultrasound image, a yellow wax-pencil line is the visitor's, a dashed pink line the model's and a dotted white line the data set's own annotation. Beside it, the overlap of each pair is given as a Dice score, followed by the model's probability of malignancy on a scale with the range where it is often wrong hatched."></a></p>
+<p align="center"><a href="https://tranlynhathao.github.io/VN-Breast-Ultrasound-Reader/"><img src="docs/img/demo.jpg" width="830" alt="The reader with a breast ultrasound image. Left, the list of images with the result of each. Middle, the image with three outlines of the same lump: the visitor\'s in yellow with its two measuring axes, the model\'s dashed in pink and the data set\'s dotted in blue. Right, the probability of malignancy on a scale that marks the range where the model is often wrong, the size of each outline, and how far each pair overlaps."></a></p>
 
-The visitor outlines first; only then does the page show the model's outline, the data set's own (for the sample images) and how far each pair agrees.
+The page lists every image with its result. An outline drawn by hand is measured and compared with the model's and, for the sample images, with the data set's own. To judge an image before seeing the model's opinion, switch on "Hide until I have answered". Results can be saved as CSV.
 
 <p align="center"><img src="docs/diagrams/reading.svg" width="830" alt="The ultrasound image stays on the device and is turned into a 256 x 256 grayscale square. An image gate checks that it looks like a breast ultrasound, and a network outlines a lump and scores it. Rules calibrate the score and decide when to say nothing. The screen then shows leans malignant, not sure, or no score. It never calls a lump benign."></p>
 
@@ -150,4 +150,4 @@ Code: Apache 2.0.
 - **[HC18](https://doi.org/10.5281/zenodo.1327317)** (CC BY 4.0): fetal ultrasound to test the gate, and one sample image.
 - **Sample images** are unchanged apart from the file name; `*.mask.png` are the data sets' own lesion masks, resized; each is credited in the page and in `web/samples/NOTICE.txt`. No BUSI image is in this repository.
 - **Models:** EfficientNet-B0 ImageNet weights (Apache 2.0). The baseline uses DINOv2-small (Apache 2.0).
-- **Runtime, icons, font:** [ONNX Runtime Web](https://onnxruntime.ai/) (MIT), [Tabler Icons](https://tabler.io/icons) (MIT), Epilogue (SIL OFL).
+- **Runtime, icons, font:** [ONNX Runtime Web](https://onnxruntime.ai/) (MIT), [Tabler Icons](https://tabler.io/icons) (MIT), Atkinson Hyperlegible Next (SIL OFL).
