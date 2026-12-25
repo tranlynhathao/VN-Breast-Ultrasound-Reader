@@ -150,10 +150,13 @@ const tests = {
     assert.equal(await page.locator("#sizes tbody td").nth(0).innerText(), "not drawn");
     await page.locator("#samples button").nth(1).click();
     assert.ok((await overlap(page)) > 0.96);
+    await page.locator("#file").setInputFiles({ name: "=1+1,.png", mimeType: "image/png", buffer: await readFile(join(root, "samples/bra-low.png")) });
+    await page.locator("#samples li").nth(5).waitFor();
     await page.waitForFunction(() => ![...document.querySelectorAll(".says")].some((e) => /Waiting/.test(e.textContent)));
     const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
     const lines = (await readFile(await file.path(), "utf8")).trim().split("\n");
-    assert.equal(lines.length, 6);
+    assert.equal(lines.length, 7);
+    assert.ok(lines[6].startsWith("\"'=1+1,.png\","), `a name is never a formula: ${lines[6]}`);
     assert.match(lines[2], /^Sample 2,Leaning malignant,0\.\d{3},\d+\.\d,\d+\.\d,\d+\.\d,\d+\.\d,\d+\.\d\d,(0\.9\d\d|1\.000),0\.\d{3},0\.\d{3}$/);
     assert.deepEqual(errors, []);
     await close();
