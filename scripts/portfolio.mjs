@@ -8,7 +8,7 @@ const browser = await chromium.launch();
 for (const [name, viewport, scale] of [["portfolio-16x9", { width: 1920, height: 1080 }, 2], ["portfolio-390", { width: 390, height: 844 }, 3]]) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: scale });
   await page.goto(url);
-  await page.getByText("Đọc xong").waitFor({ timeout: 300000 }); // the page opens with the second sample
+  await page.getByText(/^Read in \d+ ms/).waitFor({ timeout: 300000 }); // the page opens with the second sample
   const box = await page.locator("#view").boundingBox();
   const at = (t) => [box.x + box.width * (0.5 + 0.19 * Math.cos(t) + 0.012 * Math.sin(3 * t)), box.y + box.height * (0.385 + 0.155 * Math.sin(t) + 0.01 * Math.cos(2 * t))];
   await page.mouse.move(...at(-1));

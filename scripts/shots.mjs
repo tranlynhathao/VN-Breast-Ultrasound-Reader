@@ -17,13 +17,13 @@ for (const width of [1440, 390]) {
   page.on("pageerror", (e) => problems.push(`${width}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && problems.push(`${width}: ${m.text()}`));
   await page.goto(url);
-  await page.getByText("Đọc xong").waitFor({ timeout: 300000 }); // the page opens with a sample
+  await page.getByText(/^Read in \d+ ms/).waitFor({ timeout: 300000 }); // the page opens with a sample
   const { mode } = await page.evaluate(async () => (await fetch("models/gate.json")).json());
   await page.screenshot({ path: `${out}/empty-${width}.png` });
   for (const [i, state] of STATES.entries()) {
     await page.evaluate(() => (document.getElementById("status").textContent = ""));
     await page.locator("#samples button").nth(i).click();
-    await page.getByText("Đọc xong").waitFor({ timeout: 300000 });
+    await page.getByText(/^Read in \d+ ms/).waitFor({ timeout: 300000 });
     if (await page.locator("#after").isVisible()) problems.push(`${width} sample ${i}: the model speaks before the visitor`);
     await page.locator("#skip").click();
     await page.waitForTimeout(1700);
@@ -40,7 +40,7 @@ for (const width of [1440, 390]) {
   }
   await page.screenshot({ path: `${out}/full-${width}.png`, fullPage: true });
   const said = await page.locator("body").innerText();
-  const calls = said.match(/nghiêng về lành|leans benign|kết quả lành/gi);
+  const calls = said.match(/lean(s|ing) benign|benign result/gi);
   if (calls) problems.push(`${width}: the page still calls something benign: ${calls.join(", ")}`);
   await page.close();
 }

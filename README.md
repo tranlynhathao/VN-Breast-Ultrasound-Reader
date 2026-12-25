@@ -1,6 +1,6 @@
 # VN-Breast-Ultrasound-Reader
 
-A second reader for breast ultrasound. It outlines a lump, gives a probability of malignancy, and says when it will not give one. Everything runs in the browser, so the image never leaves the machine. **A demonstration, not a diagnostic tool.** The page is in Vietnamese.
+A second reader for breast ultrasound. It outlines a lump, gives a probability of malignancy, and says when it will not give one. Everything runs in the browser, so the image never leaves the machine. **A demonstration, not a diagnostic tool.**
 
 **Live demo:** https://tranlynhathao.github.io/VN-Breast-Ultrasound-Reader/
 

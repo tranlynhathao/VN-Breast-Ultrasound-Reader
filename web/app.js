@@ -9,25 +9,24 @@ ort.env.logLevel = "error";
 const SIDE = 256;
 const $ = (id) => document.getElementById(id);
 const json = async (url) => (await fetch(url)).json();
-const comma = (x, d) => x.toFixed(d).replace(".", ",");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const SAY = {
-  flat: ["Ảnh gần như một màu", "Không có gì để đọc trên ảnh này, nên model không chấm."],
-  colour: ["Ảnh có màu", "Model chỉ đọc ảnh siêu âm xám (B-mode). Ảnh màu, Doppler hay ảnh chụp thường không được chấm."],
-  foreign: ["Đây không giống ảnh siêu âm vú", "Ảnh khác xa những ảnh siêu âm vú đã biết, nên model không chấm."],
-  none: ["Không thấy khối u đủ rõ", "Tín hiệu quá yếu nên model không khoanh và không chấm. Điều này không có nghĩa là không có khối u: luật này bỏ qua cả một phần ảnh có u."],
-  unsure_low: ["Không đủ chắc để nói", "Xác suất thấp không có nghĩa là lành tính: trên bộ BrEaST, 5,1% ảnh ác tính cũng có xác suất dưới mức này (khoảng 95%: 1,0 đến 9,2%)."],
-  high: ["Nghiêng về ác tính", "Xác suất nằm trong vùng cao. Đây không phải chẩn đoán: chỉ sinh thiết mới kết luận được."],
-  unsure: ["Không đủ chắc để nói", "Vùng này nằm ở khoảng model hay nhầm. Đừng dựa vào con số bên dưới."],
+  flat: ["The image is almost one flat tone", "There is nothing to read in it, so the model gives no score."],
+  colour: ["The image is in colour", "The model reads grey ultrasound (B-mode) only. Colour images, Doppler and ordinary photos get no score."],
+  foreign: ["This does not look like a breast ultrasound", "It is far from the breast ultrasound images on file, so the model gives no score."],
+  none: ["No lump that is clear enough", "The signal is too weak, so the model draws nothing and gives no score. This does not mean that there is no lump: the same rule also passes over some images that have one."],
+  unsure_low: ["Not sure enough to say", "A low probability does not mean benign: in the BrEaST set, 5.1% of the malignant images also fell below this level (95% interval: 1.0 to 9.2%)."],
+  high: ["Leaning malignant", "The probability is in the high range. This is not a diagnosis: only a biopsy can settle it."],
+  unsure: ["Not sure enough to say", "This falls in the range where the model is often wrong. Do not rely on the number below."],
 };
 
 // What a reader can do next when the page gives no score.
 const NEXT = {
-  none: ["Có thể vì sao", ["Ảnh quét vùng không có khối.", "Khối quá nhỏ, hoặc bờ mờ lẫn vào mô xung quanh.", "Ảnh bị cắt mất một phần khối, hoặc bị chữ và dấu đo che."], "Nếu người siêu âm thấy có khối, hãy tin người siêu âm, không phải trang này."],
-  foreign: ["Thử lại với", ["Một ảnh B-mode xám của vú.", "Ảnh xuất thẳng từ máy, không phải ảnh chụp màn hình bằng điện thoại.", "Ảnh đã bỏ khung giao diện quanh vùng siêu âm."], "Việc từ chối này cũng có thể sai, nhất là với ảnh từ loại máy model chưa gặp."],
-  flat: ["Thử lại với", ["Một ảnh siêu âm B-mode còn thấy được mô."], ""],
-  colour: ["Thử lại với", ["Ảnh B-mode xám, không bật Doppler hay đàn hồi.", "Ảnh xuất thẳng từ máy."], ""],
+  none: ["Why this may be", ["The scan shows an area without a lump.", "The lump is very small, or its edge fades into the tissue around it.", "Part of the lump is cut off, or text and measuring marks cover it."], "If the person doing the scan saw a lump, believe them, not this page."],
+  foreign: ["Try again with", ["A grey B-mode image of the breast.", "An image exported from the scanner, not a phone photo of its screen.", "An image without the scanner's interface around it."], "This refusal can be wrong too, above all for scanners the model has never met."],
+  flat: ["Try again with", ["A B-mode ultrasound image in which tissue can be seen."], ""],
+  colour: ["Try again with", ["A grey B-mode image, with Doppler and elastography off.", "An image exported from the scanner."], ""],
 };
 
 let sessions, model, gate, run = 0;
@@ -40,7 +39,7 @@ async function load() {
   sessions = { gate: await open(gate.file), reader: await open(model.file) };
 }
 const ready = load();
-ready.catch((e) => ($("status").textContent = `Không tải được model (${e.message}). Kiểm tra mạng rồi tải lại trang.`));
+ready.catch((e) => ($("status").textContent = `The model did not load (${e.message}). Check the connection and reload the page.`));
 
 /* ---------- the film and the lines on it ---------- */
 
@@ -156,7 +155,7 @@ function settle() {
   if (area(mask) < 40) {
     film.hand = [];
     draw();
-    $("ask").textContent = "Vòng nhỏ quá. Hãy kéo một vòng quanh cả khối.";
+    $("ask").textContent = "That ring is too small. Drag a line around the whole lump.";
     return;
   }
   film.closed = true;
@@ -184,7 +183,7 @@ function cover() {
   ring = null;
   $("before").hidden = false;
   $("after").hidden = true;
-  $("ask").textContent = "Kéo một vòng quanh khối u bạn thấy trên ảnh. Model đưa đường của nó ra sau, để bạn so.";
+  $("ask").textContent = "Drag a line around the lump you see. The model shows its own line afterwards, so that you can compare.";
   draw();
 }
 
@@ -193,7 +192,7 @@ function answer(yours) {
   film.yours = yours;
   draw();
   if (film.reading) reveal();
-  else $("ask").textContent = "Đã ghi đường của bạn. Model đang đọc, xong là hiện ngay.";
+  else $("ask").textContent = "Your answer is in. The model is still reading; its line appears as soon as it is done.";
 }
 
 /* ---------- what the page says ---------- */
@@ -201,22 +200,22 @@ function answer(yours) {
 function compare() {
   const { yours, reading, book, sample } = film, model_ = reading.mask, drew = yours instanceof Uint8Array;
   $("match").textContent = drew
-    ? model_ ? `Bạn và model trùng ${comma(dice(yours, model_), 2)}` : "Bạn khoanh, model thì không."
+    ? model_ ? `You and the model overlap ${dice(yours, model_).toFixed(2)}` : "You drew a line, the model did not."
     : yours === "nothing"
-      ? model_ ? "Bạn không thấy khối, model thì khoanh." : "Bạn và model đều không khoanh gì."
-      : model_ ? "Model khoanh chỗ này." : "Model không khoanh gì.";
+      ? model_ ? "You saw no lump, the model drew one." : "Neither you nor the model drew anything."
+      : model_ ? "The model drew this line." : "The model drew nothing.";
   const rows = [], mark = (who) => `<i class="mark ${who}"></i>`;
   const row = (a, b, value) => rows.push(`<tr><th scope="row">${a}</th><td>${b}</td><td class="num">${value}</td></tr>`);
-  const marker = `${mark("book")}người đánh dấu của bộ dữ liệu`;
-  if (drew && model_) row(`${mark("you")}bạn`, `${mark("model")}model`, comma(dice(yours, model_), 2));
+  const marker = `${mark("book")}the data set's annotator`;
+  if (drew && model_) row(`${mark("you")}you`, `${mark("model")}model`, dice(yours, model_).toFixed(2));
   if (book?.mask) {
-    if (drew) row(`${mark("you")}bạn`, marker, comma(dice(yours, book.mask), 2));
-    if (model_) row(`${mark("model")}model`, marker, comma(dice(model_, book.mask), 2));
-    if (!drew && !model_) row(marker, "", "có khoanh");
-  } else if (book) row(marker, "", "ghi là không có u");
+    if (drew) row(`${mark("you")}you`, marker, dice(yours, book.mask).toFixed(2));
+    if (model_) row(`${mark("model")}model`, marker, dice(model_, book.mask).toFixed(2));
+    if (!drew && !model_) row(marker, "", "outlined a lump");
+  } else if (book) row(marker, "", "marked no lump");
   $("pairs").tBodies[0].innerHTML = rows.join("");
   $("pairs").hidden = !rows.length;
-  $("pairs").caption.hidden = !rows.some((r) => /\d,\d/.test(r));
+  $("pairs").caption.hidden = !rows.some((r) => /\d\.\d/.test(r));
   $("credit").textContent = sample ? `${sample.name}. ${sample.credit}` : "";
 }
 
@@ -229,7 +228,7 @@ function say({ state, p }) {
   const unsure = model.unseen_normals_outlined;
   $("maybe").hidden = !(scored && unsure > 0.2);
   // The probability was fitted on images with a lump, so it says nothing about an outline drawn around normal tissue.
-  $("maybe-title").textContent = state === "high" ? "Con số này chỉ có nghĩa khi chỗ khoanh đúng là khối u." : "Có thể không có u.";
+  $("maybe-title").textContent = state === "high" ? "This number only means something if the outlined spot really is a lump." : "There may be no lump.";
   $("maybe-share").textContent = `${Math.round(unsure * 100)}%`;
   $("next").hidden = !NEXT[state];
   if (NEXT[state]) {
@@ -277,13 +276,13 @@ async function read(blob, sample) {
   try {
     bitmap = await createImageBitmap(blob);
   } catch {
-    $("status").textContent = "Không mở được tệp này. Hãy chọn ảnh PNG, JPEG, BMP hoặc WebP.";
+    $("status").textContent = "This file could not be opened. Choose a PNG, JPEG, BMP or WebP image.";
     return;
   }
   const shot = (film = { bitmap, sample, book: await bookOf(sample), hand: [], reading: null });
   $("credit").textContent = sample?.credit ?? "";
   cover();
-  if (!sessions) $("status").textContent = "Đang tải model (34 MB). Bạn khoanh trước được rồi.";
+  if (!sessions) $("status").textContent = "Loading the model (34 MB). You can already draw.";
   await ready;
   if (mine !== run) return;
   const off = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d", { willReadFrequently: true });
@@ -291,7 +290,7 @@ async function read(blob, sample) {
   const rgba = off.getImageData(0, 0, bitmap.width, bitmap.height).data;
   const small = square(gray(rgba, bitmap.width, bitmap.height), bitmap.width, bitmap.height, SIDE);
   const picture = new ort.Tensor("float32", Float32Array.from(small, (v) => v / 255), [1, 1, SIDE, SIDE]);
-  $("status").textContent = "Model đang đọc ảnh…";
+  $("status").textContent = "The model is reading the image…";
   const began = performance.now();
   const colour = colourShare(rgba);
   const lit = new ort.Tensor("float32", trim(small, SIDE), [1, 1, SIDE, SIDE]);
@@ -308,13 +307,13 @@ async function read(blob, sample) {
     odd: gate.mode === "warn" && distance.data[0] > gate.threshold && state !== "flat" && state !== "colour",
   };
   Object.assign($("after").dataset, { state, p, distance: distance.data[0] }); // for scripts/parity.py
-  $("status").textContent = `Đọc xong trong ${Math.round(performance.now() - began)} ms, ngay trên máy của bạn.`;
+  $("status").textContent = `Read in ${Math.round(performance.now() - began)} ms, on your own computer.`;
   if (shot.yours !== undefined) reveal();
 }
 
 // One inference at a time: sessions cannot run twice at once.
 let queue = Promise.resolve();
-const enqueue = (blob, sample) => (queue = queue.then(() => read(blob, sample)).catch((e) => ($("status").textContent = `Lỗi khi đọc ảnh: ${e.message}`)));
+const enqueue = (blob, sample) => (queue = queue.then(() => read(blob, sample)).catch((e) => ($("status").textContent = `The image could not be read: ${e.message}`)));
 const unpick = () => document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", "false"));
 
 $("nothing").addEventListener("click", () => film && answer("nothing"));
@@ -337,7 +336,7 @@ json("samples/samples.json").then((list) => {
     ...list.map((s, i) => {
       const li = document.createElement("li"), b = document.createElement("button");
       b.type = "button";
-      b.setAttribute("aria-label", `Ảnh mẫu ${i + 1}`); // its name would give the answer away
+      b.setAttribute("aria-label", `Sample image ${i + 1}`); // its name would give the answer away
       b.setAttribute("aria-pressed", "false");
       b.innerHTML = `<img src="samples/${s.file}" alt="">`;
       b.addEventListener("click", async () => {
@@ -354,12 +353,12 @@ json("samples/samples.json").then((list) => {
 
 /* ---------- what was measured ---------- */
 
-/** "0,820 (0,767 đến 0,869)" with its interval drawn on a line from 0 to 1. */
+/** "0.820 (0.767 to 0.869)" with its interval drawn on a line from 0 to 1. */
 function cell(text) {
-  const found = /^([\d,]+)(%?) \(([\d,]+)%? đến ([\d,]+)%?\)$/.exec(text);
+  const found = /^([\d.]+)(%?) \(([\d.]+)%? to ([\d.]+)%?\)$/.exec(text);
   if (!found) return text;
-  const [v, from, to] = [found[1], found[3], found[4]].map((x) => Number(x.replace(",", ".")) * (found[2] ? 1 : 100));
-  return `<b>${found[1]}${found[2]}</b> <span>${found[3]} đến ${found[4]}${found[2]}</span><i class="span" style="--v:${v}%;--from:${from}%;--to:${to}%"></i>`;
+  const [v, from, to] = [found[1], found[3], found[4]].map((x) => Number(x) * (found[2] ? 1 : 100));
+  return `<b>${found[1]}${found[2]}</b> <span>${found[3]} to ${found[4]}${found[2]}</span><i class="span" style="--v:${v}%;--from:${from}%;--to:${to}%"></i>`;
 }
 json("measured.json").then(({ tables }) => {
   $("measured").replaceChildren(...tables.map(({ title, head, rows, notes = [] }) => {

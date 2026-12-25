@@ -37,7 +37,7 @@ async function open(fake = {}, options = {}) {
   await page.locator("#samples [aria-pressed=true]").waitFor();
   return { page, errors, close: () => context.close() };
 }
-const done = (page) => page.getByText("Đọc xong").waitFor();
+const done = (page) => page.getByText(/^Read in \d+ ms/).waitFor();
 /** Draw a circle, in the 256 units the model sees. */
 async function ring(page, x, y, r) {
   const box = await page.locator("#view").boundingBox();
@@ -62,12 +62,12 @@ const tests = {
     await done(page);
     assert.equal(await page.locator("#after").isVisible(), false);
     assert.equal(await pink(page), 0);
-    assert.doesNotMatch(await page.locator("body").innerText(), /nhãn bộ dữ liệu/, "the sample's name would give the answer away");
+    assert.doesNotMatch(await page.locator("body").innerText(), /label in the data set/, "the sample's name would give the answer away");
     await ring(page, 128, 128, 40);
     const match = await page.locator("#match").textContent();
-    assert.ok(Number(/0,\d\d|1,00/.exec(match)[0].replace(",", ".")) > 0.96, match);
+    assert.ok(Number(/0\.\d\d|1\.00/.exec(match)[0]) > 0.96, match);
     assert.equal((await rows(page)).length, 3);
-    assert.equal(await page.locator("#headline").textContent(), "Nghiêng về ác tính");
+    assert.equal(await page.locator("#headline").textContent(), "Leaning malignant");
     await page.waitForTimeout(1900);
     assert.ok((await pink(page)) > 200);
     await page.locator("#show").uncheck();
@@ -77,12 +77,12 @@ const tests = {
   },
   async "an outline drawn while the model still loads is kept and answered later"() {
     const { page, errors, close } = await open({ go: false });
-    await page.getByText("Đang tải model").waitFor();
+    await page.getByText("Loading the model").waitFor();
     await ring(page, 150, 128, 40);
-    assert.match(await page.locator("#ask").textContent(), /Đã ghi đường của bạn/);
+    assert.match(await page.locator("#ask").textContent(), /Your answer is in/);
     await page.evaluate(() => (globalThis.fake.go = true));
     await page.locator("#after").waitFor();
-    assert.match(await page.locator("#match").textContent(), /trùng 0,[56]\d/);
+    assert.match(await page.locator("#match").textContent(), /overlap 0\.[56]\d/);
     assert.deepEqual(errors, []);
     await close();
   },
@@ -92,14 +92,14 @@ const tests = {
     await page.getByText("BUS-UCLM, Vallez").waitFor();
     await done(page);
     await page.locator("#nothing").click();
-    assert.equal(await page.locator("#match").textContent(), "Bạn và model đều không khoanh gì.");
-    assert.deepEqual(await rows(page), ["người đánh dấu của bộ dữ liệu ghi là không có u"]);
-    assert.equal(await page.locator("#headline").textContent(), "Không thấy khối u đủ rõ");
+    assert.equal(await page.locator("#match").textContent(), "Neither you nor the model drew anything.");
+    assert.deepEqual(await rows(page), ["the data set's annotator marked no lump"]);
+    assert.equal(await page.locator("#headline").textContent(), "No lump that is clear enough");
     assert.equal(await page.locator("#ruler").isVisible(), false);
     await page.locator("#again").click();
     assert.equal(await page.locator("#after").isVisible(), false);
     await page.locator("#skip").click();
-    assert.equal(await page.locator("#match").textContent(), "Model không khoanh gì.");
+    assert.equal(await page.locator("#match").textContent(), "The model drew nothing.");
     assert.deepEqual(errors, []);
     await close();
   },
@@ -107,11 +107,11 @@ const tests = {
     const { page, errors, close } = await open({ logit: -20, distance: 9 }, { reducedMotion: "reduce" });
     await done(page);
     await page.locator("#view").click();
-    assert.match(await page.locator("#ask").textContent(), /nhỏ quá/);
+    assert.match(await page.locator("#ask").textContent(), /too small/);
     await page.locator("#view").focus();
     for (const key of ["ArrowRight", "ArrowLeft", "Shift+ArrowUp", "Enter"]) await page.keyboard.press(key);
-    assert.match(await page.locator("#match").textContent(), /trùng 0,[67]\d/);
-    assert.equal(await page.locator("#headline").textContent(), "Không đủ chắc để nói");
+    assert.match(await page.locator("#match").textContent(), /overlap 0\.[67]\d/);
+    assert.equal(await page.locator("#headline").textContent(), "Not sure enough to say");
     assert.ok(await page.locator("#odd").isVisible(), "a picture unlike the others is flagged");
     assert.ok(await page.locator("#maybe").isVisible());
     assert.deepEqual(errors, []);
@@ -121,7 +121,7 @@ const tests = {
     const { page, errors, close } = await open({}, { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
     await done(page);
     await page.locator("#file").setInputFiles({ name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("no picture") });
-    await page.getByText("Không mở được tệp này").waitFor();
+    await page.getByText("This file could not be opened").waitFor();
     await page.locator("#file").setInputFiles(join(root, "samples/bra-low.png"));
     await done(page);
     assert.equal(await page.locator("#credit").textContent(), "");
