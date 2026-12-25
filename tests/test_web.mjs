@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { evidence, lesion, outlined, probability, spread, verdict } from "../web/lib/decide.js";
+import { area, contour, dice, fill, smooth } from "../web/lib/outline.js";
 
 const rule = { weights: { mean: 1 }, shift: 0, at_least: 0.6 };
 const model = { scale: 1, shift: 0, low: 0.2, high: 0.7, smallest: 0.003, lesion: rule };
@@ -46,4 +47,23 @@ test("evidence is read from the largest piece", () => {
   const { mask, share } = lesion(prob, 4, 0.5);
   const e = evidence(prob, mask, share, 2);
   assert.ok(Math.abs(e.mean - 0.7) < 1e-6 && Math.abs(e.peak - 0.9) < 1e-6 && e.share === 0.125 && e.logit === 2);
+});
+
+test("a mask becomes a line and comes back unchanged", () => {
+  const side = 24;
+  const disc = Uint8Array.from({ length: side * side }, (_, i) => (Math.hypot((i % side) - 11, Math.floor(i / side) - 9) < 7 ? 1 : 0));
+  for (let i = 0; i < 5; i++) disc[9 * side + 17 + i] = 1; // a thin spur, one pixel wide
+  assert.deepEqual(fill(contour(disc, side), side), disc);
+  assert.ok(dice(fill(smooth(contour(disc, side), 2), side), disc) > 0.9);
+  const edge = new Uint8Array(16).fill(1);
+  assert.deepEqual(fill(contour(edge, 4), 4), edge);
+  assert.deepEqual(contour(new Uint8Array(16), 4), []);
+});
+
+test("Dice counts what two outlines share", () => {
+  const a = fill([[0, 0], [4, 0], [4, 4], [0, 4]], 8), b = fill([[2, 0], [6, 0], [6, 4], [2, 4]], 8);
+  assert.equal(area(a), 16);
+  assert.equal(dice(a, a), 1);
+  assert.equal(dice(a, b), 0.5);
+  assert.equal(dice(a, new Uint8Array(64)), 0);
 });

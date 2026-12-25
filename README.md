@@ -4,6 +4,10 @@ A second reader for breast ultrasound. It outlines a lump, gives a probability o
 
 **Live demo:** https://tranlynhathao.github.io/VN-Breast-Ultrasound-Reader/
 
+<p align="center"><a href="https://tranlynhathao.github.io/VN-Breast-Ultrasound-Reader/"><img src="docs/img/demo.jpg" width="830" alt="The page after a visitor has outlined a lump. On the ultrasound image, a yellow wax-pencil line is the visitor's, a dashed pink line the model's and a dotted white line the data set's own annotation. Beside it, the overlap of each pair is given as a Dice score, followed by the model's probability of malignancy on a scale with the range where it is often wrong hatched."></a></p>
+
+The visitor outlines first; only then does the page show the model's outline, the data set's own (for the sample images) and how far each pair agrees.
+
 <p align="center"><img src="docs/diagrams/reading.svg" width="830" alt="The ultrasound image stays on the device and is turned into a 256 x 256 grayscale square. An image gate checks that it looks like a breast ultrasound, and a network outlines a lump and scores it. Rules calibrate the score and decide when to say nothing. The screen then shows leans malignant, not sure, or no score. It never calls a lump benign."></p>
 
 ## Results
@@ -144,6 +148,6 @@ Code: Apache 2.0.
 - **[BUS-UCLM](https://doi.org/10.17632/7fvgj4jsp7.3)** (CC BY 4.0), 683 images: development.
 - **[BrEaST](https://doi.org/10.7937/9wkk-q141)** (Pawłowska et al., CC BY 4.0), 256 images: scored once, at the end; one sample image.
 - **[HC18](https://doi.org/10.5281/zenodo.1327317)** (CC BY 4.0): fetal ultrasound to test the gate, and one sample image.
-- **Sample images** are unchanged apart from the file name; each is credited in the page and in `web/samples/NOTICE.txt`. No BUSI image is in this repository.
+- **Sample images** are unchanged apart from the file name; `*.mask.png` are the data sets' own lesion masks, resized; each is credited in the page and in `web/samples/NOTICE.txt`. No BUSI image is in this repository.
 - **Models:** EfficientNet-B0 ImageNet weights (Apache 2.0). The baseline uses DINOv2-small (Apache 2.0).
-- **Runtime, icons, font:** [ONNX Runtime Web](https://onnxruntime.ai/) (MIT), [Tabler Icons](https://tabler.io/icons) (MIT), Be Vietnam Pro (SIL OFL).
+- **Runtime, icons, font:** [ONNX Runtime Web](https://onnxruntime.ai/) (MIT), [Tabler Icons](https://tabler.io/icons) (MIT), Epilogue (SIL OFL).

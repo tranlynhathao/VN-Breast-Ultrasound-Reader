@@ -11,3 +11,13 @@ jobs:
         with: { node-version: 22 }
       - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
       - run: make test PY=python DATA=.
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm install -g playwright@1.62.1
+          playwright install --with-deps chromium
+          node tests/page.mjs

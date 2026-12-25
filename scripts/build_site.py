@@ -10,8 +10,12 @@ import shutil
 import sys
 from pathlib import Path
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "scripts")]
+from bus.picture import SIDE, lesion, square  # noqa: E402
+
 NAMES = {"bra": "BUS-BRA (Brazil)", "busi": "BUSI (Ai Cập)", "uclm": "BUS-UCLM (Tây Ban Nha)"}
 CREDIT = {
     "breast": "BrEaST, Pawłowska và cộng sự, CC BY 4.0, doi:10.7937/9wkk-q141.",
@@ -122,6 +126,15 @@ def held_out(result: dict, mode: str) -> list[dict]:
             {"title": "Các số quyết định và số đi kèm.", "head": ["Số đo", "BrEaST", "Ba bệnh viện đã học, bệnh nhân mới"], "rows": other, "notes": notes}]
 
 
+def annotation(masks: list[Path], to: Path) -> str:
+    """The data set's own outline in the frame the model sees, so that the page can compare it; "" when it marks no lump."""
+    whole = square(lesion(masks, Image.open(masks[0]).size), SIDE) > 127
+    if not whole.any():
+        return ""
+    Image.fromarray(whole).save(to, optimize=True)
+    return to.name
+
+
 def samples(data: Path, web: Path) -> None:
     """Illustrations, one per thing the page can say: the first held-out image (by id) that the served pipeline reads so."""
     from score_heldout import read_all
@@ -134,16 +147,16 @@ def samples(data: Path, web: Path) -> None:
     block = json.loads((models / "gate.json").read_text())["mode"] == "block"
     listed, notice = [], []
 
-    def keep(file: str, source: Path, name: str, credit: str) -> None:
+    def keep(file: str, source: Path, name: str, credit: str, masks: list[Path] = ()) -> None:
         shutil.copyfile(source, out / f"{file}.png")
-        listed.append({"file": f"{file}.png", "name": name, "credit": credit})
+        listed.append({"file": f"{file}.png", "name": name, "credit": credit} | ({"outline": annotation(masks, out / f"{file}.mask.png")} if masks else {}))
 
     used = set()  # one image for each patient group
     for file, part, source, label, state, name in WANT:
         for r in (x for x in split if x["part"] == part and x["source"] == source and x["label"] == label and x["group"] not in used):
             got = read_all([where[r["id"]] | r], data / "x", models)[0]
             if got["state"] == state and not got["gate_far"] and (state in ("none", "unsure") or got["dice"] > 0.8):
-                keep(file, data / "x" / where[r["id"]]["image"], name, f"{CREDIT[source]} {HELD}")
+                keep(file, data / "x" / where[r["id"]]["image"], name, f"{CREDIT[source]} {HELD}", [data / "x" / m for m in where[r["id"]]["masks"].split(";")])
                 notice.append(f"{file}.png: {r['id']}")
                 used.add(r["group"])
                 break
@@ -160,7 +173,7 @@ def samples(data: Path, web: Path) -> None:
         raise SystemExit("no fetal image is refused or flagged")
     (out / "samples.json").write_text(json.dumps(listed, ensure_ascii=False, indent=1) + "\n")
     (out / "NOTICE.txt").write_text(
-        "All CC BY 4.0, unchanged apart from the file name.\n"
+        "All CC BY 4.0, unchanged apart from the file name. *.mask.png: the data set's own lesion mask, padded to a square and resized to 256 pixels.\n"
         "breast-*.png: BrEaST, https://doi.org/10.7937/9wkk-q141\n"
         "bra-*.png: BUS-BRA, https://doi.org/10.5281/zenodo.8231412\n"
         "uclm-*.png: BUS-UCLM, https://doi.org/10.17632/7fvgj4jsp7.3\n"
