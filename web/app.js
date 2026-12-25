@@ -1,7 +1,7 @@
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs";
 import { colourShare, gray, square, trim } from "./lib/picture.js";
 import { evidence, lesion, probability, spread, verdict } from "./lib/decide.js";
-import { area, contour, dice, fill, smooth } from "./lib/outline.js";
+import { area, calipers, contour, dice, fill, reach, smooth } from "./lib/outline.js";
 
 ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
 ort.env.logLevel = "error";
@@ -9,7 +9,6 @@ ort.env.logLevel = "error";
 const SIDE = 256;
 const $ = (id) => document.getElementById(id);
 const json = async (url) => (await fetch(url)).json();
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const SAY = {
   flat: ["The image is almost one flat tone", "There is nothing to read in it, so the model gives no score."],
@@ -29,107 +28,90 @@ const NEXT = {
   colour: ["Try again with", ["A grey B-mode image, with Doppler and elastography off.", "An image exported from the scanner."], ""],
 };
 
-let sessions, model, gate, run = 0;
-let film = null; // the picture on the screen: { bitmap, sample, book, yours, hand, reading, shown }
+const SCORED = ["unsure_low", "unsure", "high"];
+const RANGE = { unsure_low: "low range", unsure: "unsure range", high: "high range" };
+const UNSCORED = { flat: "Nothing to read", colour: "In colour, not read", foreign: "Not a breast ultrasound", none: "No clear lump" };
 
-async function load() {
-  [model, gate] = await Promise.all([json("models/model.json"), json("models/gate.json")]);
-  $("fake").hidden = !model.fake;
-  const open = (file) => ort.InferenceSession.create(`models/${file}`, { executionProviders: navigator.gpu ? ["webgpu", "wasm"] : ["wasm"], logSeverityLevel: 3 });
-  sessions = { gate: await open(gate.file), reader: await open(model.file) };
-}
-const ready = load();
-ready.catch((e) => ($("status").textContent = `The model did not load (${e.message}). Check the connection and reload the page.`));
+let sessions, model, gate;
+const cases = []; // { name, sample, blob, bitmap, side, book, hand, closed, yours, reading, item, says }
+let film = null; // the case on the screen
 
-/* ---------- the film and the lines on it ---------- */
+/* ---------- the image and the lines on it ---------- */
 
 const view = $("view"), pen = view.getContext("2d");
-const YOURS = "#ffb21f", MODEL = "#ff6a95", BOOK = "#d8ecff";
-let k = 1; // canvas pixels for one of the 256 the model sees
+const COLOUR = { you: "#ffb21f", model: "#ff6a95", book: "#a9d8ff" };
+let k = 1, px = 1; // canvas pixels for one of the 256 the model sees, and for one CSS pixel
+const blind = () => $("blind").checked;
+/** Whether the model's and the data set's lines may be seen. */
+const open = (c) => Boolean(c?.reading) && (!blind() || c.yours !== undefined);
+const drawn = (c) => c.yours instanceof Uint8Array;
 
 function fit() {
-  view.width = view.height = Math.round(view.clientWidth * Math.min(devicePixelRatio || 1, 3));
-  k = view.width / SIDE;
+  if (!film || !$("stage").clientWidth) return;
+  const { width, height } = film.bitmap, room = $("stage");
+  room.style.setProperty("--shape", `${width} / ${height}`);
+  const z = Math.min(room.clientWidth / width, room.clientHeight / height);
+  Object.assign($("film").style, { width: `${width * z}px`, height: `${height * z}px` });
+  $("film").dataset.size = `${width}x${height}`;
+  px = Math.min(devicePixelRatio || 1, 3);
+  for (const canvas of [view, $("picture")]) (canvas.width = Math.round(width * z * px)), (canvas.height = Math.round(height * z * px));
+  k = (view.width / width) * (film.side / SIDE);
+  const paper = $("picture").getContext("2d");
+  paper.imageSmoothingQuality = "high";
+  paper.drawImage(film.bitmap, 0, 0, view.width, view.height);
   draw();
 }
 
-/** A wax pencil: crumbs of colour along the line, the same ones every time it is drawn. */
-function wax(points, closed) {
-  const wide = 2.1 * k, crumb = Math.max(1, view.width / 760);
-  let seed = 7, carry = 0;
-  const chance = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  pen.fillStyle = YOURS;
-  for (let i = 1; i < points.length + (closed ? 1 : 0); i++) {
-    const [x1, y1] = points[i - 1], [x2, y2] = points[i % points.length], long = Math.hypot(x2 - x1, y2 - y1) * k;
-    for (; carry < long; carry += crumb * 1.5) {
-      const t = carry / long, x = (x1 + (x2 - x1) * t) * k, y = (y1 + (y2 - y1) * t) * k;
-      for (let n = 0; n < 7; n++) {
-        const away = Math.sqrt(chance()) * (wide / 2), turn = chance() * 6.283, size = crumb * (0.8 + chance() * 1.3);
-        pen.globalAlpha = 0.45 + chance() * 0.5;
-        pen.fillRect(x + away * Math.cos(turn), y + away * Math.sin(turn), size, size);
-      }
-    }
-    carry -= long;
-  }
-  pen.globalAlpha = 1;
-}
+/** The model sees the image in the middle of a square: a point in its 256 units, on the canvas. */
+const place = ([x, y]) => [x * k - ((film.side - film.bitmap.width) / 2) * (view.width / film.bitmap.width), y * k - ((film.side - film.bitmap.height) / 2) * (view.height / film.bitmap.height)];
 
-/** The first `share` of a closed line, thin; `dash` in canvas pixels. */
-function line(points, colour, share, dash, wide = 1) {
-  const upTo = Math.ceil(points.length * share);
-  if (upTo < 2) return;
+function line(points, colour, { dash = [], closed = true, wide = 2 } = {}) {
+  if (points.length < 2) return;
   const path = new Path2D();
-  points.slice(0, upTo).forEach(([x, y], i) => path[i ? "lineTo" : "moveTo"](x * k, y * k));
-  if (share >= 1) path.closePath();
-  pen.setLineDash(dash);
+  points.map(place).forEach(([x, y], i) => path[i ? "lineTo" : "moveTo"](x, y));
+  if (closed) path.closePath();
+  pen.setLineDash(dash.map((v) => v * px));
   pen.lineJoin = pen.lineCap = "round";
-  for (const [style, extra] of [["#1b0722b0", 1.1], [colour, 0]]) (pen.strokeStyle = style), (pen.lineWidth = (wide + extra) * k), pen.stroke(path);
+  for (const [style, extra] of [["#000000a0", 1.75], [colour, 0]]) (pen.strokeStyle = style), (pen.lineWidth = (wide + extra) * px), pen.stroke(path);
   pen.setLineDash([]);
 }
 
-function draw(share = 1) {
-  if (!film) return;
-  const { bitmap, hand, reading, shown, book } = film, n = Math.max(bitmap.width, bitmap.height), z = view.width / n;
-  pen.fillStyle = "#000";
-  pen.fillRect(0, 0, view.width, view.height);
-  pen.imageSmoothingQuality = "high";
-  pen.drawImage(bitmap, ((n - bitmap.width) / 2) * z, ((n - bitmap.height) / 2) * z, bitmap.width * z, bitmap.height * z);
-  if (!$("show").checked) return;
-  if (hand.length > 1) wax(hand, film.closed);
-  if (!shown) return;
-  if (book?.path) line(book.path, BOOK, share >= 1 ? 1 : 0, [0.2 * k, 2.4 * k]);
-  // Dashed while the outline is often drawn where there is no lesion.
-  if (reading.path) line(reading.path, MODEL, share, model.unseen_normals_outlined > 0.2 ? [4 * k, 2.6 * k] : []);
+/** Both axes of an outline, with a cross at each end. */
+function rule(points, colour) {
+  const { long, short } = calipers(points);
+  for (const axis of [long, short]) {
+    line(axis, colour, { dash: [2, 5], closed: false, wide: 1.5 });
+    const [[x0, y0], [x1, y1]] = axis, half = (6 * px) / k, turn = Math.atan2(y1 - y0, x1 - x0);
+    for (const [x, y] of axis)
+      for (const a of [turn, turn + Math.PI / 2]) line([[x - half * Math.cos(a), y - half * Math.sin(a)], [x + half * Math.cos(a), y + half * Math.sin(a)]], colour, { closed: false, wide: 1.5 });
+  }
 }
 
-/** The model's line runs round once, from the point nearest to where the hand began. */
-function trace() {
-  const { path } = film.reading;
-  if (!path || calm.matches) return draw();
-  if (film.hand.length) {
-    const [x, y] = film.hand[0], far = path.map((p) => Math.hypot(p[0] - x, p[1] - y)), at = far.indexOf(Math.min(...far));
-    film.reading.path = [...path.slice(at), ...path.slice(0, at)];
-  }
-  const mine = film, began = performance.now();
-  const step = (now) => {
-    if (film !== mine || !film.shown) return;
-    const t = Math.min(1, Math.max(0, now - began) / 1500);
-    draw(t < 1 ? 1 - (1 - t) ** 2.2 : 1);
-    if (t < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+function draw() {
+  if (!film) return;
+  pen.clearRect(0, 0, view.width, view.height);
+  const on = Object.fromEntries([...$("layers").querySelectorAll("input")].map((i) => [i.value, i.checked]));
+  const { hand, closed, reading, book } = film, seen = open(film);
+  if (seen && on.book && book?.path) line(book.path, COLOUR.book, { dash: [1, 5] });
+  // Dashed while the outline is often drawn where there is no lesion.
+  if (seen && on.model && reading.path) line(reading.path, COLOUR.model, { dash: model.unseen_normals_outlined > 0.2 ? [8, 6] : [] });
+  if (on.you) line(hand, COLOUR.you, { closed });
+  if (!on.calipers) return;
+  if (on.you && drawn(film)) rule(hand, COLOUR.you);
+  else if (seen && on.model && reading.path) rule(reading.path, COLOUR.model);
 }
 
 /* ---------- your outline ---------- */
 
 const spotOf = (e) => {
-  const r = view.getBoundingClientRect();
-  return [((e.clientX - r.left) / r.width) * SIDE, ((e.clientY - r.top) / r.height) * SIDE].map((v) => Math.min(SIDE, Math.max(0, v)));
+  const r = view.getBoundingClientRect(), { width, height } = film.bitmap;
+  const [x, y] = [((e.clientX - r.left) / r.width) * width, ((e.clientY - r.top) / r.height) * height];
+  return [[x, width], [y, height]].map(([v, most]) => ((Math.min(most, Math.max(0, v)) + (film.side - most) / 2) * SIDE) / film.side);
 };
 view.addEventListener("pointerdown", (e) => {
   if (!film || e.button) return;
   view.setPointerCapture(e.pointerId);
-  cover();
+  clear();
   film.hand = [spotOf(e)];
   film.drawing = true;
 });
@@ -153,8 +135,7 @@ view.addEventListener("pointercancel", lift);
 function settle() {
   const mask = fill(film.hand, SIDE);
   if (area(mask) < 40) {
-    film.hand = [];
-    draw();
+    clear();
     $("ask").textContent = "That ring is too small. Drag a line around the whole lump.";
     return;
   }
@@ -168,7 +149,7 @@ view.addEventListener("keydown", (e) => {
   if (!film || (!by && e.key !== "Enter") || (e.key === "Enter" && !ring)) return;
   e.preventDefault();
   if (e.key === "Enter") return (ring = null), settle();
-  if (!ring) cover(), (ring = [SIDE / 2, SIDE / 2, 30, 24]);
+  if (!ring) clear(), (ring = [SIDE / 2, SIDE / 2, 30, 24]);
   const at = e.shiftKey ? 2 : 0;
   ring[at] += by[0], ring[at + 1] += at ? -by[1] : by[1];
   ring = ring.map((v, i) => Math.min(i > 1 ? 120 : SIDE, Math.max(i > 1 ? 5 : 0, v)));
@@ -177,53 +158,79 @@ view.addEventListener("keydown", (e) => {
   draw();
 });
 
-/** Take all lines off and ask again. */
-function cover() {
-  Object.assign(film, { hand: [], closed: false, yours: undefined, shown: false });
+/** Take your answer back. */
+function clear() {
+  Object.assign(film, { hand: [], closed: false, yours: undefined });
   ring = null;
-  $("before").hidden = false;
-  $("after").hidden = true;
-  $("ask").textContent = "Drag a line around the lump you see. The model shows its own line afterwards, so that you can compare.";
-  draw();
+  show();
 }
 
 /** `yours`: a mask, "nothing" when the visitor sees no lump, null when they only want to look. */
 function answer(yours) {
   film.yours = yours;
-  draw();
-  if (film.reading) reveal();
-  else $("ask").textContent = "Your answer is in. The model is still reading; its line appears as soon as it is done.";
+  if (!drawn(film)) film.hand = [];
+  show();
 }
 
 /* ---------- what the page says ---------- */
 
-function compare() {
-  const { yours, reading, book, sample } = film, model_ = reading.mask, drew = yours instanceof Uint8Array;
-  $("match").textContent = drew
-    ? model_ ? `You and the model overlap ${dice(yours, model_).toFixed(2)}` : "You drew a line, the model did not."
-    : yours === "nothing"
-      ? model_ ? "You saw no lump, the model drew one." : "Neither you nor the model drew anything."
-      : model_ ? "The model drew this line." : "The model drew nothing.";
-  const rows = [], mark = (who) => `<i class="mark ${who}"></i>`;
-  const row = (a, b, value) => rows.push(`<tr><th scope="row">${a}</th><td>${b}</td><td class="num">${value}</td></tr>`);
-  const marker = `${mark("book")}the data set's annotator`;
-  if (drew && model_) row(`${mark("you")}you`, `${mark("model")}model`, dice(yours, model_).toFixed(2));
-  if (book?.mask) {
-    if (drew) row(`${mark("you")}you`, marker, dice(yours, book.mask).toFixed(2));
-    if (model_) row(`${mark("model")}model`, marker, dice(model_, book.mask).toFixed(2));
-    if (!drew && !model_) row(marker, "", "outlined a lump");
-  } else if (book) row(marker, "", "marked no lump");
-  $("pairs").tBodies[0].innerHTML = rows.join("");
-  $("pairs").hidden = !rows.length;
-  $("pairs").caption.hidden = !rows.some((r) => /\d\.\d/.test(r));
-  $("credit").textContent = sample ? `${sample.name}. ${sample.credit}` : "";
+/** Long axis, short axis (pixels of the image) and share of the image that an outline covers. */
+function size(points, mask, c) {
+  const { long, short } = calipers(points), one = c.side / SIDE;
+  return [reach(long) * one, reach(short) * one, (100 * area(mask) * one * one) / (c.bitmap.width * c.bitmap.height)];
+}
+function measured(c) {
+  const seen = open(c), yours = drawn(c), theirs = seen && c.reading.mask, book = seen && c.book?.mask;
+  return {
+    you: yours && size(c.hand, c.yours, c),
+    model: theirs && size(c.reading.path, theirs, c),
+    book: book && size(c.book.path, book, c),
+    pairs: [
+      ["you", "model", yours && theirs && dice(c.yours, theirs)],
+      ["you", "book", yours && book && dice(c.yours, book)],
+      ["model", "book", theirs && book && dice(theirs, book)],
+    ],
+  };
+}
+
+const WHO = { you: "You", model: "Model", book: "Data set" };
+const el = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text ?? "" });
+
+/** Why there is no number for one of the three. */
+function absent(who) {
+  if (who === "you") return film.yours === "nothing" ? "no lump" : "not drawn";
+  if (!film.reading) return "reading";
+  if (!open(film)) return "hidden";
+  if (who === "model") return "not drawn";
+  return film.book ? "no lump" : "none";
+}
+
+function tables() {
+  const m = measured(film), who = Object.keys(WHO);
+  const rows = ["Long axis", "Short axis", "Area of the image"].map((name, i) => {
+    const tr = el("tr"), th = el("th", "", name);
+    th.scope = "row";
+    tr.append(th, ...who.map((w) => (m[w] ? el("td", "", i < 2 ? m[w][i].toFixed(0) : `${m[w][i].toFixed(1)}%`) : el("td", "off", i ? "" : absent(w)))));
+    return tr;
+  });
+  $("sizes").tBodies[0].replaceChildren(...rows);
+  $("pairs").tBodies[0].replaceChildren(
+    ...m.pairs.filter(([, b]) => b !== "book" || film.book).map(([a, b, value]) => {
+      const tr = el("tr"), th = el("th"), bar = el("td", "meter"), known = typeof value === "number";
+      th.scope = "row";
+      th.append(el("span", a, WHO[a]), " and ", el("span", b, b === "book" ? "data set" : WHO[b].toLowerCase()));
+      if (known) bar.append(Object.assign(el("i"), { style: `width:${value * 100}%` }));
+      tr.append(th, bar, el("td", known ? "" : "off", known ? value.toFixed(2) : "none"));
+      return tr;
+    }),
+  );
 }
 
 function say({ state, p }) {
   const [headline, detail] = SAY[state];
   $("headline").textContent = headline;
   $("detail").textContent = detail;
-  const scored = ["unsure_low", "unsure", "high"].includes(state);
+  const scored = SCORED.includes(state);
   $("ruler").hidden = !scored;
   const unsure = model.unseen_normals_outlined;
   $("maybe").hidden = !(scored && unsure > 0.2);
@@ -234,7 +241,7 @@ function say({ state, p }) {
   if (NEXT[state]) {
     const [title, items, note] = NEXT[state];
     $("next-title").textContent = title;
-    $("next-list").replaceChildren(...items.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+    $("next-list").replaceChildren(...items.map((t) => el("li", "", t)));
     $("next-note").textContent = note;
   }
   if (!scored) return;
@@ -248,14 +255,46 @@ function say({ state, p }) {
   $("percent").textContent = `${Math.round(p * 100)}%`;
 }
 
-function reveal() {
-  film.shown = true;
-  $("odd").hidden = !film.reading.odd;
-  compare();
-  say(film.reading);
-  $("before").hidden = true;
-  $("after").hidden = false;
-  trace();
+/** One line for the list of images. */
+function brief(c) {
+  if (c.failed) return "Could not be read";
+  if (!c.reading) return "Waiting for the model";
+  if (!open(c)) return "Read, hidden";
+  return c.reading.odd ? "Unlike the images on file" : result(c.reading);
+}
+const result = ({ state, p }) => (SCORED.includes(state) ? `${Math.round(p * 100)}%, ${RANGE[state]}` : UNSCORED[state]);
+
+function list() {
+  for (const c of cases) {
+    c.says.textContent = brief(c);
+    c.note.textContent = [drawn(c) ? "You outlined a lump" : c.yours === "nothing" ? "You saw no lump" : "", open(c) && c.reading.odd ? `${result(c.reading)}, trust it less` : ""].filter(Boolean).join(". ");
+    c.item.setAttribute("aria-pressed", String(c === film));
+  }
+  $("save").disabled = !cases.some(open);
+}
+
+/** Bring everything on the page in line with the case on the screen. */
+function show() {
+  const { reading, yours, sample } = film, seen = open(film);
+  $("before").hidden = seen;
+  $("after").hidden = !seen;
+  $("skip").hidden = !reading;
+  $("wait").textContent = film.failed ? "The image could not be read." : reading ? "Hidden until you outline the lump or answer that you see none." : sessions ? "The model is reading the image." : "The model is loading (34 MB). You can already draw.";
+  if (seen) {
+    $("odd").hidden = !reading.odd;
+    say(reading);
+    Object.assign($("reading").dataset, { state: reading.state, p: reading.p, distance: reading.distance }); // for scripts/parity.py
+  }
+  $("ask").textContent = drawn(film) ? "Your outline is compared with the other lines. Drag again to replace it." : yours === "nothing" ? "You answered that there is no lump." : "Drag on the image to outline the lump yourself.";
+  $("again").disabled = yours === undefined;
+  $("nothing").disabled = yours === "nothing";
+  $("book-layer").hidden = !film.book;
+  $("named").textContent = seen || !sample ? (sample?.name ?? film.name) : film.name; // the name would give the answer away
+  $("credit").textContent = sample?.credit ?? "";
+  $("status").textContent = reading ? `Read in ${reading.ms} ms on this computer.` : "";
+  tables();
+  list();
+  draw();
 }
 
 /* ---------- reading ---------- */
@@ -270,86 +309,157 @@ async function bookOf(sample) {
   return { mask, path: smooth(contour(mask, SIDE)) };
 }
 
-async function read(blob, sample) {
-  const mine = ++run;
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(blob);
-  } catch {
-    $("status").textContent = "This file could not be opened. Choose a PNG, JPEG, BMP or WebP image.";
-    return;
-  }
-  const shot = (film = { bitmap, sample, book: await bookOf(sample), hand: [], reading: null });
-  $("credit").textContent = sample?.credit ?? "";
-  cover();
-  if (!sessions) $("status").textContent = "Loading the model (34 MB). You can already draw.";
-  await ready;
-  if (mine !== run) return;
+async function read(c) {
+  const { bitmap } = c;
   const off = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d", { willReadFrequently: true });
   off.drawImage(bitmap, 0, 0);
   const rgba = off.getImageData(0, 0, bitmap.width, bitmap.height).data;
   const small = square(gray(rgba, bitmap.width, bitmap.height), bitmap.width, bitmap.height, SIDE);
   const picture = new ort.Tensor("float32", Float32Array.from(small, (v) => v / 255), [1, 1, SIDE, SIDE]);
-  $("status").textContent = "The model is reading the image…";
   const began = performance.now();
   const colour = colourShare(rgba);
   const lit = new ort.Tensor("float32", trim(small, SIDE), [1, 1, SIDE, SIDE]);
   const { distance } = await sessions.gate.run({ picture: lit });
   const { outline, logit } = await sessions.reader.run({ picture });
-  if (mine !== run) return;
   const { mask, share } = lesion(outline.data, SIDE, model.outline);
   const p = probability(logit.data[0], model);
   const e = evidence(outline.data, mask, share, logit.data[0]);
   const state = verdict({ colour, distance: distance.data[0], gate, contrast: spread(small), e, p, model });
-  const kept = ["unsure_low", "unsure", "high"].includes(state) ? mask : null;
-  shot.reading = {
-    state, p, mask: kept, path: kept && smooth(contour(kept, SIDE)),
+  const kept = SCORED.includes(state) ? mask : null;
+  c.reading = {
+    state, p, mask: kept, path: kept && smooth(contour(kept, SIDE)), distance: distance.data[0], ms: Math.round(performance.now() - began),
     odd: gate.mode === "warn" && distance.data[0] > gate.threshold && state !== "flat" && state !== "colour",
   };
-  Object.assign($("after").dataset, { state, p, distance: distance.data[0] }); // for scripts/parity.py
-  $("status").textContent = `Read in ${Math.round(performance.now() - began)} ms, on your own computer.`;
-  if (shot.yours !== undefined) reveal();
 }
 
-// One inference at a time: sessions cannot run twice at once.
-let queue = Promise.resolve();
-const enqueue = (blob, sample) => (queue = queue.then(() => read(blob, sample)).catch((e) => ($("status").textContent = `The image could not be read: ${e.message}`)));
-const unpick = () => document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", "false"));
+// One inference at a time, since sessions cannot run twice at once: the image on the screen first.
+let busy = false;
+async function work() {
+  if (busy || !sessions) return;
+  busy = true;
+  for (let c; (c = [film, ...cases].find((one) => one && !one.reading && !one.failed)); ) {
+    await read(c).catch((e) => ((c.failed = true), ($("notice").textContent = `${c.name} could not be read: ${e.message}`)));
+    if (c === film) show();
+    else list();
+  }
+  busy = false;
+}
 
-$("nothing").addEventListener("click", () => film && answer("nothing"));
+async function load() {
+  [model, gate] = await Promise.all([json("models/model.json"), json("models/gate.json")]);
+  $("fake").hidden = !model.fake;
+  const session = (file) => ort.InferenceSession.create(`models/${file}`, { executionProviders: navigator.gpu ? ["webgpu", "wasm"] : ["wasm"], logSeverityLevel: 3 });
+  sessions = { gate: await session(gate.file), reader: await session(model.file) };
+  if (film) show();
+  work();
+}
+
+/* ---------- the list of images ---------- */
+
+async function add(blob, name, sample) {
+  const bitmap = await createImageBitmap(blob);
+  const c = { name, sample, blob, bitmap, side: Math.max(bitmap.width, bitmap.height), book: await bookOf(sample), hand: [], closed: false, reading: null };
+  c.item = el("button");
+  c.item.type = "button";
+  const words = el("span", "words"), thumb = el("img");
+  thumb.src = URL.createObjectURL(blob);
+  thumb.alt = "";
+  words.append(el("b", "", name), " ", (c.says = el("span", "says")), " ", (c.note = el("span", "note")));
+  c.item.append(thumb, words);
+  c.item.addEventListener("click", () => pick(c));
+  cases.push(c);
+  return c;
+}
+
+function pick(c) {
+  film = c;
+  ring = null;
+  $("notice").textContent = "";
+  fit();
+  show();
+  work();
+}
+
+async function take(files) {
+  let first = null;
+  const bad = [];
+  for (const file of files) {
+    const c = await add(file, file.name).catch(() => bad.push(file.name) && null);
+    if (!c) continue;
+    const li = el("li");
+    li.append(c.item);
+    $("samples").append(li);
+    first ??= c;
+  }
+  if (first) pick(first), first.item.scrollIntoView({ block: "nearest" });
+  if (bad.length) $("notice").textContent = `This file could not be opened: ${bad.join(", ")}. Choose a PNG, JPEG, BMP or WebP image.`;
+}
+
+function table() {
+  const rows = [["image", "result", "probability", "your_long_axis_px", "your_short_axis_px", "model_long_axis_px", "model_short_axis_px", "model_area_percent", "dice_you_model", "dice_you_data_set", "dice_model_data_set"]];
+  for (const c of cases.filter(open)) {
+    const { state, p } = c.reading, m = measured(c), n = (v, digits) => (typeof v === "number" ? v.toFixed(digits) : "");
+    rows.push([c.name, SAY[state][0], SCORED.includes(state) ? p.toFixed(3) : "", n(m.you?.[0], 1), n(m.you?.[1], 1), n(m.model?.[0], 1), n(m.model?.[1], 1), n(m.model?.[2], 2), ...m.pairs.map(([, , v]) => n(v, 3))]);
+  }
+  const text = rows.map((r) => r.map((v) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v)).join(",")).join("\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([`${text}\n`], { type: "text/csv" })), download: "ultrasound-results.csv" });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$("nothing").addEventListener("click", () => film && ((film.hand = []), answer("nothing")));
 $("skip").addEventListener("click", () => film && answer(null));
-$("again").addEventListener("click", () => (cover(), view.focus({ preventScroll: true })));
-$("show").addEventListener("change", () => draw());
-$("file").addEventListener("change", (e) => e.target.files[0] && (unpick(), enqueue(e.target.files[0])));
-const drop = $("drop");
-addEventListener("dragover", (e) => (e.preventDefault(), drop.classList.add("over")));
-addEventListener("dragleave", () => drop.classList.remove("over"));
+$("again").addEventListener("click", () => (clear(), view.focus({ preventScroll: true })));
+$("blind").addEventListener("change", () => {
+  for (const c of cases) if (c.yours === null) c.yours = undefined;
+  if (film) show();
+});
+$("layers").addEventListener("change", draw);
+function light() {
+  const [b, c] = [$("brightness").value, $("contrast").value];
+  $("picture").style.filter = b === "100" && c === "100" ? "" : `brightness(${b}%) contrast(${c}%)`;
+  $("plain").disabled = !$("picture").style.filter;
+}
+$("brightness").addEventListener("input", light);
+$("contrast").addEventListener("input", light);
+$("plain").addEventListener("click", () => (($("brightness").value = $("contrast").value = 100), light()));
+$("save").addEventListener("click", table);
+$("file").addEventListener("change", async ({ target }) => {
+  await take([...target.files]);
+  target.value = "";
+});
+addEventListener("dragover", (e) => (e.preventDefault(), $("drop").classList.add("over")));
+addEventListener("dragleave", () => $("drop").classList.remove("over"));
 addEventListener("drop", (e) => {
   e.preventDefault();
-  drop.classList.remove("over");
-  if (e.dataTransfer.files[0]) unpick(), enqueue(e.dataTransfer.files[0]);
+  $("drop").classList.remove("over");
+  if (e.dataTransfer.files.length) take([...e.dataTransfer.files]);
 });
-new ResizeObserver(fit).observe(view);
+new ResizeObserver(fit).observe($("stage"));
 
-json("samples/samples.json").then((list) => {
-  $("samples").append(
-    ...list.map((s, i) => {
-      const li = document.createElement("li"), b = document.createElement("button");
-      b.type = "button";
-      b.setAttribute("aria-label", `Sample image ${i + 1}`); // its name would give the answer away
-      b.setAttribute("aria-pressed", "false");
-      b.innerHTML = `<img src="samples/${s.file}" alt="">`;
-      b.addEventListener("click", async () => {
-        unpick();
-        b.setAttribute("aria-pressed", "true");
-        enqueue(await (await fetch(`samples/${s.file}`)).blob(), s);
-      });
-      li.append(b);
-      return li;
-    }),
-  );
-  $("samples").querySelectorAll("button")[1].click(); // a lump that can be seen without training
+/* ---------- views ---------- */
+
+const tabs = [...document.querySelectorAll("[role=tab]")];
+function turn(id) {
+  if (!tabs.some((t) => t.hash === `#${id}`)) id = "reader";
+  for (const t of tabs) {
+    const on = t.hash === `#${id}`;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(t.hash.slice(1)).hidden = !on;
+  }
+}
+for (const t of tabs) t.addEventListener("click", (e) => (e.preventDefault(), history.replaceState(null, "", t.hash), turn(t.hash.slice(1))));
+document.querySelector(".tabs").addEventListener("keydown", (e) => {
+  const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!by) return;
+  e.preventDefault();
+  const next = tabs[(tabs.indexOf(document.activeElement) + by + tabs.length) % tabs.length];
+  next.focus();
+  next.click();
 });
+addEventListener("hashchange", () => turn(location.hash.slice(1)));
+turn(location.hash.slice(1));
 
 /* ---------- what was measured ---------- */
 
@@ -360,7 +470,7 @@ function cell(text) {
   const [v, from, to] = [found[1], found[3], found[4]].map((x) => Number(x) * (found[2] ? 1 : 100));
   return `<b>${found[1]}${found[2]}</b> <span>${found[3]} to ${found[4]}${found[2]}</span><i class="span" style="--v:${v}%;--from:${from}%;--to:${to}%"></i>`;
 }
-json("measured.json").then(({ tables }) => {
+const tablesReady = json("measured.json").then(({ tables }) => {
   $("measured").replaceChildren(...tables.map(({ title, head, rows, notes = [] }) => {
     const wrap = document.createElement("article");
     const line_ = (r, tag) => `<tr>${r.map((v, i) => (i && tag === "td" ? `<td>${cell(v)}</td>` : `<th scope="${tag === "td" ? "row" : "col"}">${v}</th>`)).join("")}</tr>`;
@@ -368,3 +478,17 @@ json("measured.json").then(({ tables }) => {
     return wrap;
   }));
 });
+
+/* ---------- start ---------- */
+
+const samples = json("samples/samples.json").then(async (all) => {
+  const made = await Promise.all(all.map(async (s) => [await (await fetch(`samples/${s.file}`)).blob(), s]));
+  for (const [i, [blob, s]] of made.entries()) {
+    const li = el("li"), c = await add(blob, `Sample ${i + 1}`, s);
+    li.append(c.item);
+    $("samples").append(li);
+  }
+  pick(cases[1]); // a lump that can be seen without training
+});
+load().catch((e) => ($("notice").textContent = `The model did not load (${e.message}). Check the connection and reload the page.`));
+Promise.all([samples, tablesReady, document.fonts.ready]).then(() => (document.documentElement.dataset.ready = "true"));

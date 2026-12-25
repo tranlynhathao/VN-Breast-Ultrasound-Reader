@@ -21,12 +21,11 @@ for (const width of [1440, 390]) {
   const { mode } = await page.evaluate(async () => (await fetch("models/gate.json")).json());
   await page.screenshot({ path: `${out}/empty-${width}.png` });
   for (const [i, state] of STATES.entries()) {
-    await page.evaluate(() => (document.getElementById("status").textContent = ""));
+    await page.locator("#blind").check();
     await page.locator("#samples button").nth(i).click();
     await page.getByText(/^Read in \d+ ms/).waitFor({ timeout: 300000 });
     if (await page.locator("#after").isVisible()) problems.push(`${width} sample ${i}: the model speaks before the visitor`);
-    await page.locator("#skip").click();
-    await page.waitForTimeout(1700);
+    await page.locator("#blind").uncheck();
     const got = await page.locator(".reading").getAttribute("data-state");
     if (state === "foreign" && mode === "warn") {
       // the gate only warns: the picture is read anyway, under the banner

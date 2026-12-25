@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { evidence, lesion, outlined, probability, spread, verdict } from "../web/lib/decide.js";
-import { area, contour, dice, fill, smooth } from "../web/lib/outline.js";
+import { area, calipers, contour, dice, fill, reach, smooth } from "../web/lib/outline.js";
 
 const rule = { weights: { mean: 1 }, shift: 0, at_least: 0.6 };
 const model = { scale: 1, shift: 0, low: 0.2, high: 0.7, smallest: 0.003, lesion: rule };
@@ -66,4 +66,17 @@ test("Dice counts what two outlines share", () => {
   assert.equal(dice(a, a), 1);
   assert.equal(dice(a, b), 0.5);
   assert.equal(dice(a, new Uint8Array(64)), 0);
+});
+
+test("the calipers of an ellipse are its two axes, whichever way it lies", () => {
+  for (const turn of [0, 0.6, 2]) {
+    const ellipse = Array.from({ length: 180 }, (_, i) => {
+      const [x, y] = [50 * Math.cos(i * 0.0349), 20 * Math.sin(i * 0.0349)];
+      return [128 + x * Math.cos(turn) - y * Math.sin(turn), 128 + x * Math.sin(turn) + y * Math.cos(turn)];
+    });
+    const { long, short } = calipers(ellipse);
+    assert.ok(Math.abs(reach(long) - 100) < 0.2 && Math.abs(reach(short) - 40) < 0.2, `${reach(long)} x ${reach(short)}`);
+    const dot = (long[1][0] - long[0][0]) * (short[1][0] - short[0][0]) + (long[1][1] - long[0][1]) * (short[1][1] - short[0][1]);
+    assert.ok(Math.abs(dot) < 1e-6 * 4000, "they stand at a right angle");
+  }
 });
