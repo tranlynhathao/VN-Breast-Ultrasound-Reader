@@ -401,7 +401,9 @@ function table() {
     const { state, p } = c.reading, m = measured(c), n = (v, digits) => (typeof v === "number" ? v.toFixed(digits) : "");
     rows.push([c.name, SAY[state][0], SCORED.includes(state) ? p.toFixed(3) : "", n(m.you?.[0], 1), n(m.you?.[1], 1), n(m.model?.[0], 1), n(m.model?.[1], 1), n(m.model?.[2], 2), ...m.pairs.map(([, , v]) => n(v, 3))]);
   }
-  const text = rows.map((r) => r.map((v) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v)).join(",")).join("\n");
+  // The name of a file is not ours: a spreadsheet would run one that begins like a formula.
+  const plain = (v) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v), cell = (v) => (/[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+  const text = rows.map((r) => r.map((v) => cell(plain(v))).join(",")).join("\n");
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([`${text}\n`], { type: "text/csv" })), download: "ultrasound-results.csv" });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
